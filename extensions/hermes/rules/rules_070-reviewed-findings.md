@@ -24,6 +24,12 @@ Write the phase report to
 Approval to generate a proposal is not approval to save canonical
 finding records.
 
+When the human approves saving a specific proposed store, write only
+`security/findings-reviewed.json` (sandbox path
+`/workspace/target/security/findings-reviewed.json`). The review
+launcher mounts that file writable; the rest of the target tree stays
+read-only. Do not write other `security/` paths from this phase.
+
 ## Eligibility
 - Only validated, human-approved candidates may become new proposals.
 - Do not convert pending-evidence candidates into reviewed findings.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start Hermes for this repository: mounted read-only at /workspace/target,
-# with only .repo-kit/hermes/reports writable.
+# with only .repo-kit/hermes/reports and security/findings-reviewed.json writable.
 # Installed at <repo>/.repo-kit/hermes/hermes-review.sh; needs only `hermes`.
 # The Hermes gateway reads mounts from its config.yaml, so they are written
 # there for this session and restored when Hermes exits. A lock enforces one
@@ -10,6 +10,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 hermes_dir="${root}/.repo-kit/hermes"
 reports="${hermes_dir}/reports"
+findings="${root}/security/findings-reviewed.json"
 skills_src="${hermes_dir}/skills"
 hermes_home="${HERMES_HOME:-${HOME}/.hermes}"
 skills_dest="${hermes_home}/skills/repo-kit-hermes"
@@ -25,6 +26,11 @@ command -v flock >/dev/null || {
 }
 [[ -d "${reports}" ]] || {
   echo "hermes-review: missing ${reports}" >&2
+  exit 1
+}
+[[ -f "${findings}" ]] || {
+  echo "hermes-review: missing ${findings}" >&2
+  echo "hermes-review: install or sync the security module first (hermes depends on it)" >&2
   exit 1
 }
 case "${root}" in
@@ -120,7 +126,7 @@ if [[ -d "${skills_src}" ]]; then
   cp -R "${skills_src}/." "${skills_dest}/"
 fi
 
-expected_volumes="[\"${root}:/workspace/target:ro\",\"${reports}:/workspace/target/.repo-kit/hermes/reports\"]"
+expected_volumes="[\"${root}:/workspace/target:ro\",\"${reports}:/workspace/target/.repo-kit/hermes/reports\",\"${findings}:/workspace/target/security/findings-reviewed.json\"]"
 
 # The session cwd must be a host path; with docker_mount_cwd_to_workspace,
 # Hermes reuses the matching docker_volumes bind (including :ro) instead of
@@ -143,10 +149,12 @@ if [[ "${active_mount_cwd}" != "true" ]]; then
   exit 1
 fi
 
-echo "hermes-review: sandbox mounts (target RO, reports RW on host for downstream tools):" >&2
+echo "hermes-review: sandbox mounts (target RO; reports and findings store RW on host):" >&2
 echo "  ${root} -> /workspace/target:ro" >&2
 echo "  ${reports} -> /workspace/target/.repo-kit/hermes/reports" >&2
+echo "  ${findings} -> /workspace/target/security/findings-reviewed.json" >&2
 echo "hermes-review: reports remain on the host at ${reports}" >&2
+echo "hermes-review: findings store remains on the host at ${findings}" >&2
 
 cd "${root}"
 hermes "$@"

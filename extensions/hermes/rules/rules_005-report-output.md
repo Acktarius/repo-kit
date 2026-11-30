@@ -15,6 +15,9 @@ evidence artefacts.
 - Treat the review-rules directory as read-only policy input.
 - Never write outside `.repo-kit/hermes/reports/` during read-only
   review phases.
+- The sandbox also mounts `security/findings-reviewed.json` writable
+  for human-approved phase 070/080 store updates only. That mount does
+  not authorize a write; approval of the exact content is still required.
 - Do not modify application source, configuration, dependencies,
   lockfiles, tests, documentation, git metadata, CI configuration, or
   existing finding records unless the human explicitly approves a

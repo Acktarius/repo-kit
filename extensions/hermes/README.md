@@ -88,16 +88,19 @@ Commit `.repo-kit/hermes/` with the target repository. Collaborators then
 need only Hermes itself, not repo-kit.
 
 For a review, mount the target repository read-only into the sandbox, then
-mount only the report directory as writable, at the same path inside the
-target so task paths resolve unchanged:
+mount the report directory and the reviewed-findings store as writable, at
+the same paths inside the target so task paths resolve unchanged:
 
 ```text
 <target>:/workspace/target:ro
 <target>/.repo-kit/hermes/reports:/workspace/target/.repo-kit/hermes/reports
+<target>/security/findings-reviewed.json:/workspace/target/security/findings-reviewed.json
 ```
 
 The launcher sets those mounts for each launch, so you never edit them by
-hand when switching repositories.
+hand when switching repositories. The findings-store mount is for
+human-approved phase 070/080 writes only; other `security/` paths stay
+read-only under the target `:ro` mount.
 
 #### `hermes-review.sh` launcher
 
@@ -122,7 +125,7 @@ launching shell. The launcher therefore:
    session (configuration changes through Hermes exit), so a second launch
    fails instead of rewriting the same mounts;
 2. checks that `hermes` and `flock` are on `PATH`, and that
-   `.repo-kit/hermes/reports/` exists;
+   `.repo-kit/hermes/reports/` and `security/findings-reviewed.json` exist;
 3. requires `terminal.backend: docker` and `terminal.docker_network: false`
    (refuses to start otherwise);
 4. captures the current `terminal.cwd`, `terminal.docker_volumes`, and
@@ -132,10 +135,10 @@ launching shell. The launcher therefore:
    [phase commands](#phase-commands);
 6. writes, with `hermes config set`:
    - `terminal.cwd: "."`
-   - `terminal.docker_volumes`: the two mounts above, for this repository
+   - `terminal.docker_volumes`: the three mounts above, for this repository
    - `terminal.docker_mount_cwd_to_workspace: true`
 7. re-reads `docker_volumes` and refuses to start if they do not match the
-   expected target `:ro` and reports mounts;
+   expected target `:ro`, reports, and findings-store mounts;
 8. starts `hermes` from the repository root, passing any extra arguments;
 9. when Hermes exits (including `Ctrl+C`), restores the captured settings
    (or unsets keys that were unset before). Restoration failures are
@@ -150,9 +153,11 @@ resolve under `/workspace/target` inside the sandbox. The launcher keeps
 the running container's mount table (confirm with `docker inspect` if you
 need runtime proof).
 
-Reports are written only under `.repo-kit/hermes/reports/` on the host
-(via the nested writable mount). They stay accessible after the session
-ends for human review and for feeding remediation tools such as Roomote.
+Reports are written under `.repo-kit/hermes/reports/` on the host (via the
+nested writable mount). Approved reviewed-finding saves go to
+`security/findings-reviewed.json` on the host (via the nested file mount).
+Both stay accessible after the session ends for human review and for
+feeding remediation tools such as Roomote.
 
 #### Optional `hermes-review` shortcut
 
@@ -211,11 +216,12 @@ Every requested phase writes one Markdown report only under:
 .repo-kit/hermes/reports/
 ```
 
-That directory is the only host-writable path in the sandbox mount layout.
-Phase reports (including proposed findings from phase 070) remain on the
-host after Hermes exits so operators can review them and pass them to
-downstream remediation tooling (for example Roomote) without extracting
-files from the container.
+Those two host paths are the only writable overlays in the sandbox mount
+layout. Phase reports (including proposed findings from phase 070) remain
+on the host after Hermes exits so operators can review them and pass them
+to downstream remediation tooling (for example Roomote) without extracting
+files from the container. Writing the findings store still requires
+explicit human approval for the exact content.
 
 Use this filename convention:
 
