@@ -15,6 +15,21 @@ You are a professional C++11 coder. Pay careful attention to details and correct
 - Organise code with proper headers and consistent structure.
 - Reuse existing abstractions instead of introducing unnecessary new ones.
 
+## Header includes
+
+When creating or editing a header (`.h` / `.hpp`), keep the `#include` block organised and sorted — do not leave new includes dumped at the bottom of a messy list.
+
+- Prefer this group order, with a blank line between groups:
+  1. Corresponding own/module header (`.cpp` files only)
+  2. C++ / C standard library (`<...>`)
+  3. Third-party libraries (`<boost/...>`, other vendor headers)
+  4. Project headers (`"..."`)
+- Sort includes **alphabetically within each group**.
+- Keep headers self-contained: a header must compile with only the includes it declares.
+- Prefer forward declarations in headers when a full type definition is not required; move heavy includes to the `.cpp` when practical.
+- Remove unused includes introduced or left behind by the change.
+- Platform-specific includes stay behind their existing `#ifdef` / `#if` guards; sort within each guarded block.
+
 ## Naming conventions
 
 - Use **camelCase** for all method names, variable names, and function names (e.g. `connectPeers`, `isPeerUsed`, `fetchPeerList`).
@@ -39,7 +54,7 @@ You are a professional C++11 coder. Pay careful attention to details and correct
 Before finishing implementation, verify:
 
 - Existing code was checked first to avoid duplication.
-- Headers are organised consistently with the project style.
+- Header `#include` blocks are grouped, alphabetically sorted within each group, and free of unused includes.
 - Code compiles under the project build configuration.
 - Memory usage and ownership are appropriate.
 - Edge cases, error handling, and resource cleanup were considered.
