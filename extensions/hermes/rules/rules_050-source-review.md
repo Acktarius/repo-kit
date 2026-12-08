@@ -94,6 +94,31 @@ Select only areas supported by the approved scope, such as:
 - resource exhaustion, unbounded work, and error handling;
 - CI permissions, deployment configuration, and supply-chain boundaries.
 
+When the priority includes native, FFI, or other memory-unsafe surfaces,
+also inspect where evidence supports:
+- buffer overflows, out-of-bounds access, null dereference;
+- use-after-free, double-free, and lifetime or ownership confusion;
+- undefined behavior that is attacker-reachable;
+- integer overflow or wrap affecting allocation, indexing, or length checks;
+- races and shared mutable state on security-relevant paths;
+- resource ownership across API or thread boundaries (leaks, double-release);
+- dangerous unchecked C-style string or formatting APIs;
+- incorrect smart-pointer, move, or ownership handoff (C++11 `unique_ptr` /
+  `shared_ptr` and moves when that is the project dialect).
+
+For cryptography in scope:
+- misuse of algorithms, modes, nonces, keys, verification, or transport;
+- classical public-key or legacy hash constructions used where long-lived
+  confidentiality or authenticity is claimed — record as a candidate only
+  when impact and control gap are evidenced; otherwise keep under unresolved
+  questions or crypto-agility residual notes.
+- Prefer C++11-compatible remediation direction for C++11 targets (C APIs or
+  existing helpers; do not require a newer language dialect).
+
+Do not invent a native-code review for a managed-only priority.
+Propose remediation direction only; do not apply patches in this phase.
+Prefer minimal, correct fix direction over broad rewrites.
+
 For cryptocurrency-related code, do not assume key custody, signing,
 or financial authority. Establish actual capabilities from evidence.
 
