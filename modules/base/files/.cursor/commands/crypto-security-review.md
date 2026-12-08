@@ -30,6 +30,23 @@ Flag especially:
 - secret leakage through logs, errors, debug paths, persistence, or client exposure.
 - timing-sensitive equality checks or side-channel sensitive branches.
 - unsafe fallback behavior after verification or decryption failure.
+- classical or legacy algorithms (RSA, ECDSA, ECDH, classic Diffie-Hellman,
+  SHA-1, MD5, and similar) when used for long-lived confidentiality or
+  authenticity.
+
+### Classical algorithms and post-quantum migration
+
+- Broken or misused cryptography is a confirmed finding when evidence shows
+  impact.
+- Correct use of a classical public-key or legacy hash construction is not
+  automatically Critical. When long-lived protection is claimed, put algorithm
+  agility under **Crypto-specific concerns** (and human validation if needed).
+- Prefer concrete post-quantum alternatives where migration is justified:
+  ML-KEM (Kyber), ML-DSA (Dilithium), SLH-DSA (SPHINCS+), or hybrid classical
+  plus PQC when interoperability requires it.
+- Suggest migration paths using mature libraries such as liboqs, OpenSSL 3.x
+  with a PQC provider, or Botan when those fit the stack.
+- Only report real issues. Prefer the smallest safe remediation.
 
 ## Required output format
 

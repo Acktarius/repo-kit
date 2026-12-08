@@ -36,6 +36,11 @@ Describe:
 - the application's purpose and major components;
 - data, credentials, financial operations, and availability concerns
   supported by repository evidence;
+- cryptographic constructions and key material the product relies on,
+  when evidenced (algorithms, modes, libraries, transport). Note any
+  classical public-key or legacy hash use as a later review focus when
+  long-lived confidentiality or authenticity is claimed; do not treat
+  algorithm age alone as a vulnerability;
 - assets outside the repository that require deployment confirmation.
 
 Do not assume wallet custody or transaction-signing capabilities merely
@@ -76,8 +81,24 @@ For each scenario, state:
 - observed controls;
 - evidence needed to confirm or reject the concern.
 
+When inventory shows native, FFI, or other memory-unsafe surfaces,
+include scenarios that exercise those shapes only where evidence supports
+them, for example:
+- attacker-controlled length, offset, or parse input reaching a buffer
+  or allocator;
+- use-after-free, double-free, or lifetime confusion across ownership
+  handoff;
+- integer overflow or wrap affecting allocation, indexing, or length
+  checks;
+- data races on security-relevant shared state;
+- injection or command construction from untrusted input;
+- cryptographic misuse or downgrade on a claimed confidentiality or
+  authenticity boundary.
+
+Do not invent a native-code threat model for a managed-only codebase.
 Do not execute exploits or test external services.
 Do not present hypotheses as validated findings.
+Do not propose concrete patches or severity ratings in this phase.
 Use verified CWE or authoritative attack references only when available;
 otherwise leave classification pending.
 
@@ -86,9 +107,13 @@ Order follow-up review areas using:
 - exposure and attacker control;
 - asset sensitivity and plausible impact;
 - observed controls;
-- uncertainty and missing deployment context.
+- uncertainty and missing deployment context;
+- concentration of memory-safety, concurrency, ownership, or
+  cryptographic risk when those surfaces exist in inventory.
 
 Explain the basis for the order.
+Flag post-quantum or crypto-agility migration questions only as
+deployment or design unknowns when long-lived protection is claimed.
 Do not assign CVSS scores or confirmed finding severity in this phase.
 
 ## Required response

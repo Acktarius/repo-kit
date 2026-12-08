@@ -15,6 +15,23 @@ Identify:
 - secrets and external services;
 - high-risk files and unknowns.
 
+When the repository shape supports them, also identify as plan scope
+(not as findings):
+
+- native or memory-unsafe code paths (manual allocation, unsafe buffers,
+  FFI, parsers of untrusted input);
+- shared mutable state and concurrency boundaries;
+- resource ownership and lifetime across API or thread boundaries;
+- cryptographic constructions in use (algorithms, modes, key handling,
+  transport) and whether long-term confidentiality or authenticity is
+  claimed — classical public-key or broken hash use is a review priority,
+  not an automatic vulnerability;
+- dangerous legacy APIs or ownership patterns that concentrate risk
+  (unchecked C string APIs, ambiguous ownership, move-after-use hotspots).
+
+Prefer language-shaped risk notes only where inventory evidence shows
+that stack. Do not force a C or C++ model onto other languages.
+
 This plan is a pre-build source review of the repository. It does not require running the target or probing it over a network.
 
 If the plan proposes an executable check, a tool installation, an

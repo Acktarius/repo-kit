@@ -35,6 +35,47 @@ can support a finding without exploit execution or a network probe.
 One report per priority.  A separate invocation is required for each
 additional priority.
 
+## Relevant review areas
+
+Select only areas the approved priority and inventory support.  Do not treat
+a checklist item as evidence of a vulnerability.
+
+Typical areas:
+
+- authentication, authorization, and object-level access;
+- SQL, command, template, and other injection boundaries;
+- browser output contexts, DOM operations, and script injection;
+- filesystem access, traversal, uploads, and unsafe file handling;
+- deserialization and dynamic evaluation;
+- outbound requests, redirects, and external-data trust;
+- secret handling, logging, and accidental disclosure;
+- resource exhaustion, unbounded work, and error handling;
+- CI permissions, deployment configuration, and supply-chain boundaries.
+
+When the priority includes native, FFI, or other memory-unsafe surfaces,
+also inspect where evidence supports:
+
+- buffer overflows, out-of-bounds access, null dereference;
+- use-after-free, double-free, and lifetime or ownership confusion;
+- undefined behavior that is attacker-reachable;
+- integer overflow or wrap affecting allocation, indexing, or length checks;
+- races and shared mutable state on security-relevant paths;
+- resource ownership across API or thread boundaries (leaks, double-release);
+- dangerous unchecked C-style string or formatting APIs;
+- incorrect smart-pointer, move, or ownership handoff.
+
+For cryptography in scope:
+
+- misuse of algorithms, modes, nonces, keys, verification, or transport;
+- classical public-key or legacy hash constructions used where long-lived
+  confidentiality or authenticity is claimed — record as a candidate only
+  when impact and control gap are evidenced; otherwise keep under unresolved
+  questions or crypto-agility residual notes.
+
+Do not invent a native-code review for a managed-only priority.
+Propose remediation direction only; do not apply patches in this phase.
+Prefer minimal, correct fix direction over broad rewrites.
+
 ## Weakness-class catalog and surface inventory
 
 Read these files under the policy prefix.  Phase 050 requires both.  The
