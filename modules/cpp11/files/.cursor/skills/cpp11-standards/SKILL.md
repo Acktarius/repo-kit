@@ -12,6 +12,9 @@ Use this skill when editing C++ sources, headers, or build files in this repo.
 - Target **C++11** (`-std=c++11`). Do not use C++14/17/20 features unless the project upgrades.
 - Prefer RAII, `unique_ptr`/`shared_ptr` where ownership is needed, and range-friendly algorithms available in C++11.
 - Avoid raw owning `new`/`delete` in application code.
+- When applying `/crypto-security-review` remediations or crypto patches, keep
+  suggested code and dependencies C++11-compatible (C APIs or existing helpers;
+  do not pull C++20-only crypto stacks).
 
 ## Style
 

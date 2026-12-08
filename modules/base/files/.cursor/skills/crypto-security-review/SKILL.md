@@ -62,9 +62,27 @@ When cryptography is present, explicitly check for:
 - Prefer concrete post-quantum alternatives where migration is justified:
   ML-KEM (Kyber), ML-DSA (Dilithium), SLH-DSA (SPHINCS+), or hybrid classical
   plus PQC when interoperability requires it.
-- Suggest migration paths using mature libraries such as liboqs, OpenSSL 3.x
-  with a PQC provider, or Botan when those fit the stack.
+- Prefer C APIs or C++11-callable wrappers that already fit the stack (for
+  example liboqs C API, OpenSSL 3.x EVP with a PQC provider). Reuse project
+  crypto helpers before adding a dependency. Suggest Botan only when the
+  project already uses it, and only a Botan major that matches the project
+  C++ dialect (do not push Botan 3 / C++20 onto a C++11 tree).
 - Only report real issues. Prefer the smallest safe remediation.
+
+### C++ remediation dialect
+
+When the reviewed code is C++ (especially `-std=c++11`,
+`CMAKE_CXX_STANDARD 11`, or a repo with the cpp11 module):
+
+- Keep suggested fixes in **C++11**. Do not recommend C++14/17/20/23
+  features (`std::optional`, structured bindings, `std::span`, concepts,
+  ranges, designated initializers, and similar).
+- Prefer RAII, `unique_ptr` / `shared_ptr` when ownership is needed, move
+  semantics available in C++11, and existing project patterns.
+- Prefer C crypto APIs from C++11 call sites over C++-only library surfaces
+  that require a newer dialect.
+- If a safer fix truly needs a newer dialect, say so under residual risk or
+  human validation; do not silently upgrade the language standard.
 
 ## Output rules
 
@@ -145,5 +163,7 @@ is fine.
 - Be concise and specific.
 - Cite exact code behavior in plain language.
 - Recommend the smallest safe remediation first.
+- For C++ targets, keep suggested code C++11-compatible unless the project
+  already builds with a newer standard.
 - Separate confirmed findings from possible risks.
 - Keep the review actionable for an engineer maintaining the code.
