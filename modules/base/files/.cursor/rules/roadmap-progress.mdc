@@ -1,5 +1,5 @@
 ---
-description: Keep roadmap, progress, and decisions in sync while slicing work; use /slice for status.
+description: Keep roadmap, per-slice progress, and decisions in sync while slicing work; use /slice for status.
 alwaysApply: true
 ---
 
@@ -9,26 +9,45 @@ Tracked planning lives under `docs/`:
 
 | File | Role |
 | --- | --- |
-| `docs/roadmap.md` | Ordered slices; ✅ / ⬜ status |
-| `docs/progress.md` | Dated log of what was verified |
-| `docs/DECISIONS.md` | Durable CLI / path / default / format choices |
+| `docs/roadmap.md` | Goals and ✅ / ⬜ status — glance view only |
+| `docs/slices/<N>/slice.md` | Goal, Depends on, Done so far, Done when |
+| `docs/slices/<N>/progress.md` | Dated log of what was verified for that slice |
+| `docs/DECISIONS.md` | Durable CLI / path / default / format choices for the whole project |
+| `docs/af.md` | If present — analyse fonctionnelle; gates DEC writes and optional slice Done-when |
+| `docs/av.md` | If present — analyse de la valeur; gates DEC writes and optional slice Done-when |
 
-Session handoff (gitignored): `.repo-kit/chat/current.md` and `current.json` via the chat-context skill.
+Session handoff for slice N (gitignored): `docs/slices/<N>/chat/current.md` and `current.json` via the chat-context skill. Project-level handoff stays under `.repo-kit/chat/` when no slice is active.
+
+`docs/progress.md` is an index of per-slice progress files.
 
 ## When the user names a slice
 
 If they say **let's work on slice N**, **continue slice N**, or similar:
 
 1. Follow `.cursor/skills/slice/SKILL.md` for that slice (or run `/slice N`).
-2. Do not re-ingest the whole roadmap every turn — only the active slice and notes tied to it.
+2. Do not re-ingest the whole roadmap every turn — read `docs/roadmap.md` status plus `docs/slices/N/` (slice, progress, chat).
 3. Prefer concrete next checks from **Done when** / **Next** over inventing new scope.
+
+## When the user creates a slice
+
+Follow the create-a-slice mode in `.cursor/skills/slice/SKILL.md` for the full checklist: number, title, Goal, Depends on, ask what **Done when** includes, propose the default checks, wait for confirm, then write `docs/slices/<N>/`, add the Status row, and add the `docs/progress.md` index row. If `docs/af.md` exists, also offer the optional check that the slice matches analyse fonctionnelle. If `docs/av.md` exists, also offer the optional check that the slice matches analyse de la valeur. New slices always use `docs/slices/<N>/`, even if older slices still live as sections in `docs/roadmap.md`. Do not create a slice folder until the user confirms **Done when**.
 
 ## When a slice finishes
 
-1. Set its Status row to ✅ in `docs/roadmap.md`.
-2. Append a dated section to `docs/progress.md` (What changed / Checks / Live result / Next).
-3. If the slice changed a CLI option, default, file location, or output format, append a `DEC-XXXX` entry in `docs/DECISIONS.md` and link it from the slice or progress note.
-4. Optionally refresh chat-context so the handoff points at the next slice.
+1. Set that slice's Done cell to ✅ in `docs/roadmap.md`. Optionally add a one-line Note.
+2. Append a dated section to `docs/slices/<N>/progress.md` (What changed / Checks / Live result / Next).
+3. If the slice changed a CLI option, default, file location, or output format, append a `DEC-XXXX` entry in `docs/DECISIONS.md` and link it from the slice or progress note. Gate that write: see **Decision gate** below.
+4. Optionally refresh chat-context for that slice so the handoff points at the next slice.
+
+## Decision gate
+
+Before writing or accepting a `DEC-XXXX` entry in `docs/DECISIONS.md`:
+
+1. If `docs/af.md` exists, read it and confirm the decision accords with analyse fonctionnelle.
+2. If `docs/av.md` exists, read it and confirm the decision accords with analyse de la valeur.
+3. If a file is absent, skip that check.
+4. If the decision conflicts with a present AF or AV file, do not write the DEC. Report the conflict and ask the user.
+5. If it accords, write the DEC and name the AF/AV files used in Related work.
 
 ## Status without a named slice
 

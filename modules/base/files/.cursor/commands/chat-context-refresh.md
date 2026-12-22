@@ -8,9 +8,8 @@ Read `.cursor/skills/chat-context/SKILL.md` and follow it.
 
 1. Read the recent chat and current task context.
 2. Summarize only the durable, high-signal information needed to resume work.
-3. Update `.repo-kit/chat/current.json` using the project schema.
-4. Update `.repo-kit/chat/current.md` as the human-readable summary.
-5. Create a timestamped snapshot in `.repo-kit/chat/sessions/` if this is a milestone, branch switch, or significant decision point.
+3. If a slice is active, update `docs/slices/<N>/chat/current.json` and `current.md`. Otherwise update `.repo-kit/chat/current.json` and `.repo-kit/chat/current.md`.
+4. Create a timestamped snapshot in the matching `sessions/` directory if this is a milestone, branch switch, or significant decision point.
 
 ## Rules
 
@@ -19,4 +18,4 @@ Read `.cursor/skills/chat-context/SKILL.md` and follow it.
 - Prefer compact wording.
 - Preserve exact file paths and commands when known.
 - Never log secrets, phone numbers, email addresses, or IP addresses (scrub/redact before write).
-- If `.repo-kit/chat/` does not exist, instruct the user to run project init or migrate, or create it safely if project conventions allow.
+- If the chosen store does not exist, create the slice `chat/` directory, or instruct the user to run project init or migrate for `.repo-kit/chat/`.

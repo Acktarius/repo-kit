@@ -4,9 +4,9 @@ This repository was initialized with **repo-kit**. Keep standards docs under `do
 
 Step-by-step ops guidance: `.cursor/rules/step-by-step.mdc` and `docs/step-by-step-guidance.md`.
 
-Slice plan: `docs/roadmap.md`, dated log `docs/progress.md`, durable choices `docs/DECISIONS.md`. Always-on rule: `.cursor/rules/roadmap-progress.mdc`. Status command: `/slice` (skill `.cursor/skills/slice/`).
+Slice plan: `docs/roadmap.md` (goals and status), one folder per slice under `docs/slices/<N>/` (`slice.md`, `progress.md`, gitignored `chat/`), durable choices `docs/DECISIONS.md`. `docs/progress.md` indexes those slice logs. If `docs/af.md` or `docs/av.md` exists, DEC writes are gated on those files, and slice creation may offer the matching optional Done-when check. Always-on rule: `.cursor/rules/roadmap-progress.mdc`. Status command: `/slice` (skill `.cursor/skills/slice/`).
 
-Session handoff lives under `.repo-kit/chat/` (see `.cursor/skills/chat-context/`). Installed layout version is in `.repo-kit/version`.
+Session handoff lives under `docs/slices/<N>/chat/` when a slice is active, otherwise under `.repo-kit/chat/` (see `.cursor/skills/chat-context/`). Installed layout version is in `.repo-kit/version`.
 
 Crypto security review notes live under gitignored `.repo-kit/findings/` (see
 `.cursor/skills/crypto-security-review/`).

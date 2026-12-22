@@ -18,7 +18,7 @@ Human-readable mirror of `modules/*/manifest.sh`.
   - `.cursor/skills/suggest-commit-message/SKILL.md`
   - `.cursor/skills/crypto-security-review/SKILL.md` (persists to gitignored `.repo-kit/findings/`)
   - `.repo-kit/version`, `.repo-kit/chat/` scaffold (`current.json`, `current.md`, `sessions/`, `decisions/`, `archive/`)
-  - `docs/repo-kit.md`, `docs/.gitkeep`
+  - `docs/repo-kit.md`, `docs/roadmap.md`, `docs/progress.md` (index), `docs/slices/<N>/` (`slice.md`, `progress.md`; gitignored `chat/`), `docs/DECISIONS.md`
 
 ## typescript
 

@@ -18,6 +18,9 @@ Guidelines:
 - If a decision changes, set the old entry to `Superseded` and link the new one
 - Keep entries short, with the rationale and the consequences
 - Say "the operator", not a personal name or handle
+- If `docs/af.md` exists, write a DEC only after confirming it accords with analyse fonctionnelle
+- If `docs/av.md` exists, write a DEC only after confirming it accords with analyse de la valeur
+- If either file is absent, skip that check. If the decision conflicts, do not write the entry; report the conflict and ask
 
 ## Entry template
 
@@ -27,7 +30,7 @@ Guidelines:
 
 - Date: YYYY-MM-DD
 - Status: Proposed | Accepted | Deferred | Superseded | Rejected
-- Related work: doc, source, or PR links
+- Related work: doc, source, or PR links. When `docs/af.md` or `docs/av.md` exists, name the file(s) checked.
 - Supersedes: DEC-XXXX or none
 - Superseded by: DEC-XXXX or none
 
@@ -43,7 +46,7 @@ Guidelines:
 
 - Date: 2026-01-01
 - Status: Accepted
-- Related work: [roadmap.md](roadmap.md), [progress.md](progress.md)
+- Related work: [roadmap.md](roadmap.md), [slices/0/progress.md](slices/0/progress.md)
 - Supersedes: none
 - Superseded by: none
 
@@ -53,7 +56,7 @@ New projects need a place for durable choices that are not slice narrative.
 
 #### Decision
 
-Record those choices here as numbered `DEC-XXXX` entries. Link them from roadmap slices and progress notes when relevant.
+Record those choices here as numbered `DEC-XXXX` entries. Link them from slice notes and progress notes when relevant.
 
 #### Consequences
 
