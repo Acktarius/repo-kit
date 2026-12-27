@@ -30,7 +30,7 @@ If they say **let's work on slice N**, **continue slice N**, or similar:
 
 ## When the user creates a slice
 
-Follow the create-a-slice mode in `.cursor/skills/slice/SKILL.md` for the full checklist: number, title, Goal, Depends on, ask what **Done when** includes, propose the default checks, wait for confirm, then write `docs/slices/<N>/`, add the Status row, and add the `docs/progress.md` index row. If `docs/af.md` exists, also offer the optional check that the slice matches analyse fonctionnelle. If `docs/av.md` exists, also offer the optional check that the slice matches analyse de la valeur. New slices always use `docs/slices/<N>/`, even if older slices still live as sections in `docs/roadmap.md`. Do not create a slice folder until the user confirms **Done when**.
+Follow the create-a-slice mode in `.cursor/skills/slice/SKILL.md` for the full checklist: number, title, Goal, Depends on, ask what **Done when** includes, propose the default checks, wait for confirm, then write both `docs/slices/<N>/slice.md` and `docs/slices/<N>/progress.md`, add the Status row, and add the `docs/progress.md` index row. Every slice folder has both files. If `docs/af.md` exists, also offer the optional check that the slice matches analyse fonctionnelle. If `docs/av.md` exists, also offer the optional check that the slice matches analyse de la valeur. New slices always use `docs/slices/<N>/`, even if older slices still live as sections in `docs/roadmap.md`. Do not create a slice folder until the user confirms **Done when**.
 
 ## When a slice finishes
 
