@@ -325,6 +325,13 @@ def _select_line(item, path: str, line: int) -> dict:
         if row is not None:
             pair = (item, dict(row))
             return {"status": "selected", "root": _symbol_root(pair), "selection": _selection(pair)}
+    if site is not None:
+        site_dict = dict(site)
+        return {
+            "status": "selected",
+            "root": _site_root(item, site_dict),
+            "selection": _site_selection(item, site_dict),
+        }
     return {"status": "not_found", "candidates": []}
 
 
@@ -602,6 +609,7 @@ def _edges_from(cfg, readable, item, node, view) -> tuple[list[dict], bool]:
             "net_listen",
             "rpc_send",
             "rpc_dispatch",
+            "ipc_invoke",
         }:
             edges.append(_terminal_site(item, site))
         edges.extend(cross)
@@ -790,7 +798,236 @@ def _terminal_site(item, site) -> dict:
     }
 
 
+def _site_payload(row) -> dict:
+    try:
+        value = json.loads(row["payload_json"] or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _tauri_ipc_edges(readable, item, site, view) -> list[dict]:
+    cmd = site["rpc_command"]
+    if not cmd:
+        return []
+    if site["site_kind"] == "ipc_invoke":
+        hits = []
+        for other in sorted(readable, key=lambda entry: entry["repo_id"]):
+            if other["conn"] is None:
+                continue
+            rows = other["conn"].execute(
+                """
+                SELECT * FROM sites
+                WHERE site_kind = 'ipc_handler' AND rpc_command = ?
+                ORDER BY site_id
+                """,
+                (cmd,),
+            ).fetchall()
+            for row in rows:
+                if not view.allow(other, row["path"]):
+                    continue
+                hits.append((other, row))
+        if not hits:
+            return []
+        registered = [
+            (other, row)
+            for other, row in hits
+            if _site_payload(row).get("registration") == "registered"
+        ]
+        unregistered = [
+            (other, row)
+            for other, row in hits
+            if _site_payload(row).get("registration") != "registered"
+        ]
+        if len(registered) == 1:
+            target_other, target_row = registered[0]
+            status = "candidate"
+            reason = "Tauri command match is a cross-process IPC candidate"
+            expansion = None
+            target_sym = target_row["handler_symbol_id"] or target_row["enclosing_symbol_id"]
+            alternatives: list[dict] = []
+            truncated = False
+        elif len(registered) > 1:
+            shown = registered[:ALTERNATIVE_CAP]
+            target_other, target_row = shown[0]
+            status = "ambiguous"
+            reason = "several registered Tauri command handlers share this name"
+            expansion = "stopped_ambiguity"
+            target_sym = None
+            alternatives = [
+                {
+                    "repo_id": o["repo_id"],
+                    "path": r["path"],
+                    "start_line": r["start_line"],
+                    "symbol_id": r["handler_symbol_id"] or r["enclosing_symbol_id"],
+                    "name": cmd,
+                }
+                for o, r in shown
+            ]
+            truncated = len(registered) > ALTERNATIVE_CAP
+        else:
+            shown = unregistered[:ALTERNATIVE_CAP]
+            target_other, target_row = shown[0]
+            status = "ambiguous"
+            reason = "handler not registered in generate_handler!"
+            expansion = "stopped_ambiguity"
+            target_sym = None
+            alternatives = [
+                {
+                    "repo_id": o["repo_id"],
+                    "path": r["path"],
+                    "start_line": r["start_line"],
+                    "symbol_id": r["handler_symbol_id"] or r["enclosing_symbol_id"],
+                    "name": cmd,
+                }
+                for o, r in shown
+            ]
+            truncated = len(unregistered) > ALTERNATIVE_CAP
+        handler_sym = target_row["handler_symbol_id"] or target_row["enclosing_symbol_id"]
+        return [
+            {
+                "id": f"{item['repo_id']}:x:{site['site_id']}:{target_other['repo_id']}:{target_row['site_id']}",
+                "kind": "tauri_ipc",
+                "status": status,
+                "rule_id": site["rule_id"],
+                "reason": reason,
+                "source": {
+                    "repo_id": item["repo_id"],
+                    "path": site["path"],
+                    "start_line": site["start_line"],
+                    "symbol_id": site["enclosing_symbol_id"],
+                },
+                "target": {
+                    "repo_id": target_other["repo_id"],
+                    "path": target_row["path"],
+                    "start_line": target_row["start_line"],
+                    "symbol_id": handler_sym,
+                    "name": cmd,
+                },
+                "target_symbol_id": target_sym,
+                "target_repo_id": target_other["repo_id"] if status == "candidate" and target_sym else None,
+                "alternatives": alternatives,
+                "evidence": [
+                    f"command {cmd}",
+                    f"{item['repo_id']} {site['path']}:{site['start_line']}",
+                    f"{target_other['repo_id']} {target_row['path']}:{target_row['start_line']}",
+                ],
+                "evidence_truncated": bool(site["evidence_truncated"] or target_row["evidence_truncated"]),
+                "expansion": expansion,
+                "alternatives_truncated": truncated,
+            }
+        ]
+
+    if site["site_kind"] == "ipc_handler":
+        is_reg = _site_payload(site).get("registration") == "registered"
+        reg_handlers = []
+        invokes = []
+        for other in sorted(readable, key=lambda entry: entry["repo_id"]):
+            if other["conn"] is None:
+                continue
+            for row in other["conn"].execute(
+                """
+                SELECT * FROM sites
+                WHERE site_kind = 'ipc_handler' AND rpc_command = ?
+                ORDER BY site_id
+                """,
+                (cmd,),
+            ):
+                if view.allow(other, row["path"]) and _site_payload(row).get("registration") == "registered":
+                    reg_handlers.append((other, row))
+            for row in other["conn"].execute(
+                """
+                SELECT * FROM sites
+                WHERE site_kind = 'ipc_invoke' AND rpc_command = ?
+                ORDER BY site_id
+                LIMIT ?
+                """,
+                (cmd, HOP_CANDIDATE_CAP),
+            ):
+                if view.allow(other, row["path"]):
+                    invokes.append((other, row))
+        if not invokes:
+            return []
+        if not is_reg and reg_handlers:
+            return []
+        handler_sym = site["handler_symbol_id"] or site["enclosing_symbol_id"]
+        if not is_reg:
+            status = "ambiguous"
+            reason = "handler not registered in generate_handler!"
+            expansion = "stopped_ambiguity"
+            alternatives = [
+                {
+                    "repo_id": item["repo_id"],
+                    "path": site["path"],
+                    "start_line": site["start_line"],
+                    "symbol_id": handler_sym,
+                    "name": cmd,
+                }
+            ]
+            truncated = False
+        elif len(reg_handlers) > 1:
+            status = "ambiguous"
+            reason = "several registered Tauri command handlers share this name"
+            expansion = "stopped_ambiguity"
+            alternatives = [
+                {
+                    "repo_id": o["repo_id"],
+                    "path": r["path"],
+                    "start_line": r["start_line"],
+                    "symbol_id": r["handler_symbol_id"] or r["enclosing_symbol_id"],
+                    "name": cmd,
+                }
+                for o, r in reg_handlers[:ALTERNATIVE_CAP]
+            ]
+            truncated = len(reg_handlers) > ALTERNATIVE_CAP
+        else:
+            status = "candidate"
+            reason = "Tauri command match is a cross-process IPC candidate"
+            expansion = None
+            alternatives = []
+            truncated = False
+        out = []
+        for inv_other, inv_row in invokes[:HOP_CANDIDATE_CAP]:
+            out.append(
+                {
+                    "id": f"{inv_other['repo_id']}:x:{inv_row['site_id']}:{item['repo_id']}:{site['site_id']}",
+                    "kind": "tauri_ipc",
+                    "status": status,
+                    "rule_id": inv_row["rule_id"],
+                    "reason": reason,
+                    "source": {
+                        "repo_id": inv_other["repo_id"],
+                        "path": inv_row["path"],
+                        "start_line": inv_row["start_line"],
+                        "symbol_id": inv_row["enclosing_symbol_id"],
+                    },
+                    "target": {
+                        "repo_id": item["repo_id"],
+                        "path": site["path"],
+                        "start_line": site["start_line"],
+                        "symbol_id": handler_sym,
+                        "name": cmd,
+                    },
+                    "target_symbol_id": handler_sym if status == "candidate" else None,
+                    "target_repo_id": item["repo_id"] if status == "candidate" and handler_sym else None,
+                    "alternatives": alternatives,
+                    "evidence": [
+                        f"command {cmd}",
+                        f"{inv_other['repo_id']} {inv_row['path']}:{inv_row['start_line']}",
+                        f"{item['repo_id']} {site['path']}:{site['start_line']}",
+                    ],
+                    "evidence_truncated": bool(inv_row["evidence_truncated"] or site["evidence_truncated"]),
+                    "expansion": expansion,
+                    "alternatives_truncated": truncated,
+                }
+            )
+        return out
+    return []
+
+
 def _cross(cfg, readable, item, site, view) -> list[dict]:
+    if site["site_kind"] in {"ipc_invoke", "ipc_handler"}:
+        return _tauri_ipc_edges(readable, item, site, view)
     spec = _match_spec(site)
     if spec is None:
         return []
@@ -915,9 +1152,14 @@ def _match_spec(site) -> dict | None:
             "kind": "net_endpoint",
             "reason": "port match without a host is ambiguous",
         }
-    if site["rpc_command"]:
+    if site["rpc_command"] and site["site_kind"] in {"rpc_send", "rpc_dispatch"}:
         return {
-            "sql": "SELECT * FROM sites WHERE rpc_command = ? ORDER BY site_id LIMIT ?",
+            "sql": """
+                SELECT * FROM sites
+                WHERE site_kind IN ('rpc_send', 'rpc_dispatch') AND rpc_command = ?
+                ORDER BY site_id
+                LIMIT ?
+            """,
             "args": (site["rpc_command"], ALTERNATIVE_CAP + 1),
             "kind": "rpc_command",
             "reason": "command string match is not a language-level call",
@@ -926,7 +1168,7 @@ def _match_spec(site) -> dict | None:
 
 
 def _method_clause() -> str:
-    return "(http_method IS NULL OR ? IS NULL OR http_method = ?)"
+    return "(http_method IS NULL OR ? IS NULL OR http_method = '*' OR ? = '*' OR http_method = ?)"
 
 
 def _http_match(site) -> dict | None:
@@ -944,7 +1186,7 @@ def _http_match(site) -> dict | None:
                 ORDER BY site_id
                 LIMIT ?
             """,
-            "args": (opposite, site["http_path"], method, method, limit),
+            "args": (opposite, site["http_path"], method, method, method, limit),
             "kind": "http_request_to_handler",
             "reason": "path match is not a deployment binding",
         }
@@ -963,7 +1205,7 @@ def _http_match(site) -> dict | None:
                 ORDER BY site_id
                 LIMIT ?
             """,
-            "args": (opposite, site["http_path"], *suffixes, segment, method, method, limit),
+            "args": (opposite, site["http_path"], *suffixes, segment, method, method, method, limit),
             "kind": "http_request_to_handler",
             "reason": "suffix candidate; an unknown base path could invalidate this match",
         }
@@ -984,7 +1226,7 @@ def _http_match(site) -> dict | None:
             ORDER BY site_id
             LIMIT ?
         """,
-        "args": (opposite, rev, rev + "\uffff", method, method, limit),
+        "args": (opposite, rev, rev + "\uffff", method, method, method, limit),
         "kind": "http_request_to_handler",
         "reason": "suffix candidate; an unknown base path could invalidate this match",
     }

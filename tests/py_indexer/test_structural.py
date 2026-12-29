@@ -317,6 +317,66 @@ int main(int argc, char** argv) {
         self.assertNotIn("cache.get", http_text)
         self.assertNotIn("map.get", http_text)
 
+    def test_ts_awaited_generic_calls_unwrap_callee(self) -> None:
+        _write(
+            self.web / "src" / "awaited_generic.ts",
+            """
+interface Resp { ok: boolean }
+
+function foo<T>(x: T): Promise<T> {
+  return Promise.resolve(x);
+}
+
+export async function run(client: any, api: any) {
+  await fetch<Resp>("/api/x");
+  await client.get<Resp>("/api/y");
+  await api.get<Resp>("/api/z");
+  await foo<number>(1);
+  foo(1);
+}
+""".lstrip(),
+        )
+        index_repository(self.cfg, "web")
+        sites, _symbols = _stored(self.cfg, "web", self.web)
+        file_sites = [s for s in sites if s["path"] == "src/awaited_generic.ts"]
+
+        fetch_sites = [
+            s for s in file_sites
+            if s["site_kind"] == "http_client" and s["http_path"] == "/api/x"
+        ]
+        self.assertEqual(len(fetch_sites), 1)
+        self.assertTrue(fetch_sites[0]["expression_text"].startswith("await fetch<Resp>"))
+
+        client_sites = [
+            s for s in file_sites
+            if s["site_kind"] == "http_client" and s["http_path"] == "/api/y"
+        ]
+        self.assertEqual(len(client_sites), 1)
+        self.assertEqual(client_sites[0]["http_method"], "GET")
+
+        api_calls = [
+            s for s in file_sites
+            if s["site_kind"] == "call" and '"/api/z"' in s["expression_text"]
+        ]
+        self.assertEqual(len(api_calls), 1)
+        api_payload = json.loads(api_calls[0]["payload_json"])
+        self.assertEqual(api_payload["callee"], "get")
+        self.assertEqual(api_payload["receiver"], "api")
+
+        foo_calls = [
+            s for s in file_sites
+            if s["site_kind"] == "call" and json.loads(s["payload_json"]).get("callee") == "foo"
+        ]
+        self.assertEqual(len(foo_calls), 2)
+
+        calls = _call_rows(self.cfg, "web", self.web)
+        awaited_rel = _call(calls, "run", "await foo<number>(1)")
+        plain_rel = _call(calls, "run", "foo(1)")
+        self.assertEqual(awaited_rel["target_name"], "foo")
+        self.assertEqual(awaited_rel["status"], plain_rel["status"])
+        self.assertEqual(awaited_rel["rule_id"], plain_rel["rule_id"])
+        self.assertEqual(awaited_rel["target_symbol_id"], plain_rel["target_symbol_id"])
+
 
 def _line(path: Path, text: str) -> int:
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):

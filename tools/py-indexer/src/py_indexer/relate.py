@@ -10,6 +10,7 @@ import time
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
+from py_indexer.extract import _join_http_paths
 from py_indexer.structural import ALTERNATIVE_CAP, EVIDENCE_CHARS, EVIDENCE_ITEMS, clip
 
 REBUILD_MS = 0
@@ -160,9 +161,14 @@ def rebuild_relationships(conn, checkout: Path | None = None) -> dict:
         occ_ranges[row["symbol_id"]].append((int(row["start_byte"]), int(row["end_byte"])))
     by_id = {row["symbol_id"]: row for row in symbols}
     rust = _build_rust_index(conn, symbols, sites, roles, occ_ranges, checkout=checkout)
+    axum_rels: list[dict] = []
+    if rust is not None:
+        _resolve_tauri_registrations(conn, symbols, sites, by_id, roles, rust)
+        axum_rels = _resolve_axum_routes(conn, symbols, sites, by_id, roles, rust)
     conn.execute("DELETE FROM relationships")
     rows = []
     rows.extend(_bind_sites(symbols, sites, by_id, roles, rust=rust))
+    rows.extend(axum_rels)
     rows.extend(_pair_declarations(symbols, roles))
     if rust is not None:
         rows.extend(rust.build_trait_relationships())
@@ -197,7 +203,7 @@ def _bind_sites(symbols, sites, by_id, roles, rust=None) -> list[dict]:
     imports = [site for site in sites if site["site_kind"] == "import"]
     for site in sites:
         if site["site_kind"] not in {"call", "reference"}:
-            if site["site_kind"] == "http_route" and site["rule_id"] != "http.cpp.table":
+            if site["site_kind"] == "http_route" and site["rule_id"] not in {"http.cpp.table", "http.rust.axum"}:
                 out.extend(_handler_binding(site, symbols, sites, by_id, imports, roles, rust=rust))
             continue
         payload = _load(site["payload_json"])
@@ -654,6 +660,25 @@ _PAYLOAD_KEEP = (
     "type_path",
     "trait",
     "trait_path",
+    "registration",
+    "plugin",
+    "plugin_command",
+    "external",
+    "nest",
+    "inline_nest_unknown",
+    "base_path",
+    "in_return_chain",
+    "framework",
+    "handler_kind",
+    "handler_binding",
+    "nest_kind",
+    "prefix",
+    "prefix_known",
+    "inline_depth",
+    "target_kind",
+    "target_callee",
+    "target_qualifier",
+    "target_receiver",
 )
 
 
@@ -889,6 +914,7 @@ def _bind_handler_pointers(conn) -> None:
         SELECT site_id, path, handler_key, payload_json
         FROM sites
         WHERE handler_key IS NOT NULL AND handler_key != ''
+          AND rule_id IN ('http.cpp.table', 'dispatch.table')
         """
     ).fetchall()
     for site in sites:
@@ -2064,3 +2090,329 @@ class _RustIndex:
     def _symbol_in_byte_range(self, row: dict, start_byte: int, end_byte: int) -> bool:
         ranges = self.occ_ranges.get(row["symbol_id"], [])
         return any(start_byte <= s_start and s_end <= end_byte for s_start, s_end in ranges)
+
+
+def _split_rust_path(raw: str) -> tuple[str, str]:
+    """Split a Rust path (stripping turbofish generics) into `(qualifier, leaf)`."""
+    clean = _strip_rust_generics((raw or "").strip())
+    if not clean:
+        return "", ""
+    if "::" in clean:
+        qual, leaf = clean.rsplit("::", 1)
+        if clean.startswith("::") and not qual:
+            qual = "::"
+        return qual.strip(), leaf.strip()
+    return "", clean
+
+
+def _resolve_tauri_registrations(conn, symbols, sites, by_id, roles, rust: _RustIndex) -> None:
+    """Resolve `tauri::generate_handler![...]` paths and mark `ipc_handler` registration state."""
+    handler_by_sym: dict[str, list[dict]] = defaultdict(list)
+    for site in sites:
+        if site["site_kind"] == "ipc_handler":
+            sym_id = site.get("handler_symbol_id") or site.get("enclosing_symbol_id")
+            if sym_id:
+                handler_by_sym[sym_id].append(site)
+
+    registered_syms: set[str] = set()
+    for site in sites:
+        if site["site_kind"] != "ipc_register":
+            continue
+        payload = _load(site["payload_json"])
+        if payload.get("unavailable"):
+            continue
+        raw_path = str(payload.get("path") or site.get("expression_text") or "").strip()
+        qual, leaf = _split_rust_path(raw_path)
+        matched: list[dict] = []
+        status = "unresolved"
+        if leaf:
+            status, _rule, targets, _reason = rust.resolve_call(
+                leaf, qual, "", None, site, symbols, by_id, roles
+            )
+            matched = [t for t in targets if t["symbol_id"] in handler_by_sym]
+        if matched:
+            for target in matched:
+                registered_syms.add(target["symbol_id"])
+            if len(matched) == 1:
+                reg_res = status if status in {"resolved", "candidate"} else "candidate"
+                sym_id = matched[0]["symbol_id"]
+                payload["status"] = "registered"
+                payload["target"] = matched[0]["qualified_name"]
+            else:
+                reg_res = "ambiguous"
+                sym_id = None
+                payload["status"] = "ambiguous"
+                payload.pop("target", None)
+        else:
+            reg_res = "unresolved"
+            sym_id = None
+            payload["status"] = "unresolved"
+            payload.pop("target", None)
+        raw_payload, cut = _payload(payload)
+        site["resolution"] = reg_res
+        site["handler_symbol_id"] = sym_id
+        site["payload_json"] = raw_payload
+        conn.execute(
+            """
+            UPDATE sites
+            SET resolution = ?, handler_symbol_id = ?, payload_json = ?,
+                evidence_truncated = CASE WHEN ? THEN 1 ELSE evidence_truncated END
+            WHERE site_id = ?
+            """,
+            (reg_res, sym_id, raw_payload, 1 if cut else 0, site["site_id"]),
+        )
+
+    for site in sites:
+        if site["site_kind"] != "ipc_handler":
+            continue
+        payload = _load(site["payload_json"])
+        if payload.get("unavailable"):
+            continue
+        sym_id = site.get("handler_symbol_id") or site.get("enclosing_symbol_id")
+        payload["registration"] = "registered" if sym_id in registered_syms else "unregistered"
+        raw_payload, cut = _payload(payload)
+        site["payload_json"] = raw_payload
+        conn.execute(
+            """
+            UPDATE sites
+            SET payload_json = ?,
+                evidence_truncated = CASE WHEN ? THEN 1 ELSE evidence_truncated END
+            WHERE site_id = ?
+            """,
+            (raw_payload, 1 if cut else 0, site["site_id"]),
+        )
+
+
+def _resolve_axum_routes(conn, symbols, sites, by_id, roles, rust: _RustIndex) -> list[dict]:
+    """Resolve axum handler bindings and propagate `.nest`/`.merge` prefixes (max depth 3)."""
+    axum_routes = [
+        site for site in sites if site["site_kind"] == "http_route" and site["rule_id"] == "http.rust.axum"
+    ]
+    nest_sites = [site for site in sites if site["site_kind"] == "axum_nest"]
+    if not axum_routes and not nest_sites:
+        return []
+
+    handler_rels: list[dict] = []
+    # Map enclosing_symbol_id -> routes, distinguishing return-chain routes.
+    return_routes_by_fn: dict[str, list[dict]] = defaultdict(list)
+    other_routes_by_fn: dict[str, list[dict]] = defaultdict(list)
+    route_payloads: dict[int, dict] = {}
+    route_handlers: dict[int, str | None] = {}
+
+    for site in axum_routes:
+        payload = _load(site["payload_json"])
+        if payload.get("unavailable"):
+            continue
+        route_payloads[site["site_id"]] = payload
+        enc = site.get("enclosing_symbol_id")
+        if enc:
+            if payload.get("in_return_chain"):
+                return_routes_by_fn[enc].append(site)
+            else:
+                other_routes_by_fn[enc].append(site)
+
+        handler_raw = str(site.get("handler_key") or payload.get("handler") or "").strip()
+        if not handler_raw:
+            route_handlers[site["site_id"]] = None
+            payload["handler_binding"] = "unresolved"
+            payload.pop("handler_alternatives", None)
+            payload.pop("handler_alternatives_truncated", None)
+            continue
+
+        qual, leaf = _split_rust_path(handler_raw)
+        if not leaf:
+            route_handlers[site["site_id"]] = None
+            payload["handler_binding"] = "unresolved"
+            continue
+
+        status, rule, targets, reason = rust.resolve_call(
+            leaf, qual, "", None, site, symbols, by_id, roles
+        )
+        if status in {"resolved", "candidate"} and len(targets) == 1:
+            target = targets[0]
+            route_handlers[site["site_id"]] = target["symbol_id"]
+            payload["handler_binding"] = "definition"
+            payload.pop("handler_alternatives", None)
+            payload.pop("handler_alternatives_truncated", None)
+            handler_rels.append(
+                _rel(
+                    kind="handler_binding",
+                    status=status,
+                    rule_id=rule,
+                    reason=reason or "axum route handler binding",
+                    source_site_id=site["site_id"],
+                    source_symbol_id=site.get("enclosing_symbol_id"),
+                    target_symbol_id=target["symbol_id"],
+                    target_key=target["qualified_name"],
+                    evidence=[site["expression_text"], target["qualified_name"]],
+                )
+            )
+        elif status == "ambiguous" and targets:
+            ordered = sorted(
+                targets, key=lambda row: (row["path"], row["qualified_name"], row["symbol_id"])
+            )
+            route_handlers[site["site_id"]] = None
+            payload["handler_binding"] = "ambiguous"
+            payload["handler_alternatives"] = [
+                {
+                    "symbol_id": row["symbol_id"],
+                    "name": row["qualified_name"],
+                    "path": row["path"],
+                    "role": "definition",
+                }
+                for row in ordered[:ALTERNATIVE_CAP]
+            ]
+            payload["handler_alternatives_truncated"] = len(ordered) > ALTERNATIVE_CAP
+        else:
+            route_handlers[site["site_id"]] = None
+            payload["handler_binding"] = "unresolved"
+            payload.pop("handler_alternatives", None)
+            payload.pop("handler_alternatives_truncated", None)
+
+    # Resolve axum_nest sites -> directed edges parent_fn -> child_fn.
+    outgoing: dict[str | None, list[dict]] = defaultdict(list)
+    incoming_targets: set[str] = set()
+    for site in nest_sites:
+        payload = _load(site["payload_json"])
+        if payload.get("unavailable"):
+            continue
+        target_fn_id: str | None = None
+        nest_res = "unresolved"
+        if payload.get("target_kind") == "call" and payload.get("target_callee"):
+            t_callee = str(payload.get("target_callee") or "")
+            t_qual = str(payload.get("target_qualifier") or "")
+            t_recv = str(payload.get("target_receiver") or "")
+            status, _rule, targets, _reason = rust.resolve_call(
+                t_callee, t_qual, t_recv, None, site, symbols, by_id, roles
+            )
+            if status in {"resolved", "candidate"} and len(targets) == 1:
+                target_fn_id = targets[0]["symbol_id"]
+                nest_res = status
+                payload["nest"] = "resolved" if payload.get("prefix_known") else "unknown"
+            else:
+                payload["nest"] = "unknown"
+        else:
+            payload["nest"] = "unknown"
+
+        raw_payload, cut = _payload(payload)
+        site["resolution"] = nest_res
+        site["handler_symbol_id"] = target_fn_id
+        site["payload_json"] = raw_payload
+        conn.execute(
+            """
+            UPDATE sites
+            SET resolution = ?, handler_symbol_id = ?, payload_json = ?,
+                evidence_truncated = CASE WHEN ? THEN 1 ELSE evidence_truncated END
+            WHERE site_id = ?
+            """,
+            (nest_res, target_fn_id, raw_payload, 1 if cut else 0, site["site_id"]),
+        )
+        if target_fn_id is not None:
+            parent_id = site.get("enclosing_symbol_id")
+            outgoing[parent_id].append(
+                {
+                    "child": target_fn_id,
+                    "prefix": payload.get("prefix") or "",
+                    "prefix_known": bool(payload.get("prefix_known")),
+                    "inline_depth": int(payload.get("inline_depth") or 1),
+                    "in_return_chain": bool(payload.get("in_return_chain")),
+                }
+            )
+            incoming_targets.add(target_fn_id)
+
+    # Propagate prefixes through the nesting graph (max depth 3).
+    fn_prefixes: dict[str, set[str]] = defaultdict(set)
+    fn_unknown: set[str] = set()
+
+    roots = [parent for parent in outgoing if parent is None or parent not in incoming_targets]
+    # Also handle cyclic-only components by starting from any remaining parent.
+    visited_edges: set[tuple[str | None, str, str, int, bool]] = set()
+
+    def propagate(parent: str | None, cur_prefix: str, cur_depth: int, cur_unknown: bool, is_root: bool, stack: set) -> None:
+        for edge in outgoing.get(parent, []):
+            if not is_root and not edge["in_return_chain"]:
+                continue
+            child = edge["child"]
+            hop_depth = cur_depth + edge["inline_depth"]
+            if child in stack or cur_unknown or not edge["prefix_known"] or hop_depth > 3:
+                fn_unknown.add(child)
+                key = (parent, child, "", hop_depth, True)
+                if key not in visited_edges and child not in stack:
+                    visited_edges.add(key)
+                    propagate(child, "", hop_depth, True, False, stack | {child})
+                continue
+            if cur_prefix and edge["prefix"]:
+                nxt_prefix = _join_http_paths(cur_prefix, edge["prefix"])
+            else:
+                nxt_prefix = cur_prefix or edge["prefix"]
+            fn_prefixes[child].add(nxt_prefix)
+            key = (parent, child, nxt_prefix, hop_depth, False)
+            if key not in visited_edges:
+                visited_edges.add(key)
+                propagate(child, nxt_prefix, hop_depth, False, False, stack | {child})
+
+    for root in roots:
+        propagate(root, "", 0, False, True, {root} if root is not None else set())
+
+    for fn_id, prefixes in fn_prefixes.items():
+        if len(prefixes) > 1:
+            fn_unknown.add(fn_id)
+
+    # Apply computed prefixes and handler bindings back to axum http_route sites.
+    for site in axum_routes:
+        sid = site["site_id"]
+        if sid not in route_payloads:
+            continue
+        payload = route_payloads[sid]
+        base_path = str(payload.get("base_path") or site.get("http_path") or "")
+        enc = site.get("enclosing_symbol_id")
+        in_return = bool(payload.get("in_return_chain"))
+        inline_unknown = bool(payload.get("inline_nest_unknown"))
+
+        final_path: str | None = base_path or None
+        nest_unknown = inline_unknown
+
+        if enc and enc in incoming_targets:
+            if in_return:
+                if enc in fn_unknown or inline_unknown:
+                    nest_unknown = True
+                    final_path = base_path or None
+                elif enc in fn_prefixes and len(fn_prefixes[enc]) == 1:
+                    eff_prefix = next(iter(fn_prefixes[enc]))
+                    if eff_prefix and base_path:
+                        final_path = _join_http_paths(eff_prefix, base_path)
+                    else:
+                        final_path = base_path or None
+            elif not return_routes_by_fn.get(enc):
+                # Targeted fn has routes but no simple return chain -> keep own path with nest="unknown".
+                nest_unknown = True
+                final_path = base_path or None
+
+        if nest_unknown:
+            payload["nest"] = "unknown"
+        else:
+            payload.pop("nest", None)
+        payload["path"] = final_path or ""
+        payload["path_known"] = bool(final_path)
+        resolution = "candidate" if final_path else "unresolved"
+        http_rev = final_path[::-1] if final_path else None
+        handler_sym = route_handlers.get(sid)
+        raw_payload, cut = _payload(payload)
+
+        site["http_path"] = final_path
+        site["http_rev"] = http_rev
+        site["resolution"] = resolution
+        site["handler_symbol_id"] = handler_sym
+        site["payload_json"] = raw_payload
+        conn.execute(
+            """
+            UPDATE sites
+            SET http_path = ?, http_rev = ?, resolution = ?, handler_symbol_id = ?, payload_json = ?,
+                evidence_truncated = CASE WHEN ? THEN 1 ELSE evidence_truncated END
+            WHERE site_id = ?
+            """,
+            (final_path, http_rev, resolution, handler_sym, raw_payload, 1 if cut else 0, sid),
+        )
+
+    return handler_rels
+

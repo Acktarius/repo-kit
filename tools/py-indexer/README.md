@@ -103,7 +103,13 @@ unions, `macro_rules!` definitions, generic `impl` qualification,
 `impl Trait for Type` metadata and trait/method links, crate-relative module
 paths, and `use`/`pub use` resolution (`Cargo.toml` is detected by presence
 only—`[lib]` path overrides and `#[path = "..."]` module attributes stay
-unknown, and method-call receiver types are not inferred).
+unknown, and method-call receiver types are not inferred). Cross-process rules
+also link Tauri `#[tauri::command]` handlers and `tauri::generate_handler!`
+registrations to JS/TS `invoke(...)` calls (`tauri_ipc`), extract axum
+`Router` `.route`/`.nest`/`.merge` chains (up to nesting depth 3, normalizing
+`:id`, `{id}`, `*rest`, and `{*rest}` parameter segments alongside JS/TS URL
+templates/concatenation), and record literal/const Rust HTTP client calls
+(`reqwest`); all cross-process links remain `candidate` or weaker.
 
 4. Enable the `py-indexer` server in Cursor MCP (`.cursor/mcp.json` is merge-updated when safe).
 
