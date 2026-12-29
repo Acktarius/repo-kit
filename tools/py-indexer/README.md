@@ -97,6 +97,13 @@ does not drop lexical search. The verified matrix is `tree-sitter==0.26.1`
 (grammar ABI 13 through 15), `tree-sitter-cpp==0.23.4` (ABI 14),
 `tree-sitter-javascript==0.25.0` (ABI 15), `tree-sitter-typescript==0.23.2`
 (ABI 14 for TypeScript and TSX), and `tree-sitter-rust==0.24.2` (ABI 15).
+Rust structural extraction covers functions, methods, associated functions,
+structs, traits, enums and variants, modules, type aliases, consts, statics,
+unions, `macro_rules!` definitions, generic `impl` qualification,
+`impl Trait for Type` metadata and trait/method links, crate-relative module
+paths, and `use`/`pub use` resolution (`Cargo.toml` is detected by presence
+only—`[lib]` path overrides and `#[path = "..."]` module attributes stay
+unknown, and method-call receiver types are not inferred).
 
 4. Enable the `py-indexer` server in Cursor MCP (`.cursor/mcp.json` is merge-updated when safe).
 

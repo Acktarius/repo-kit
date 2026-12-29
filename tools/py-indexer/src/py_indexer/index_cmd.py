@@ -198,7 +198,7 @@ def _index_into(conn, cfg: AppConfig, repo_id: str) -> dict:
                 deleted += 1
 
         started = time.perf_counter()
-        rebuilt = rebuild_relationships(conn)
+        rebuilt = rebuild_relationships(conn, checkout=repo.root)
         rebuild_ms = int((time.perf_counter() - started) * 1000)
         dirty = indexed_content_is_dirty(repo.root, seen)
         stamp_success(

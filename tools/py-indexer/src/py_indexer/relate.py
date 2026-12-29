@@ -8,13 +8,18 @@ from __future__ import annotations
 import json
 import time
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from py_indexer.structural import ALTERNATIVE_CAP, EVIDENCE_CHARS, EVIDENCE_ITEMS, clip
 
 REBUILD_MS = 0
 
-_FUNCTION_KINDS = {"function", "method", "constructor", "operator"}
+_FUNCTION_KINDS = {"function", "method", "associated_function", "constructor", "operator"}
+_RUST_TYPE_KINDS = {"struct", "enum", "union"}
+_RUST_CALL_KINDS = _FUNCTION_KINDS | {"variant"}
+_RUST_VALUE_KINDS = _FUNCTION_KINDS | {"variant", "const", "static"}
+_RUST_BARE_SCOPE_KINDS = {"const", "static"}
+_RUST_STDLIB_CRATES = {"std", "core", "alloc", "proc_macro", "test"}
 _STATUS_RANK = {"unresolved": 0, "ambiguous": 1, "candidate": 2, "resolved": 3}
 
 
@@ -141,7 +146,7 @@ def write_file_facts(conn, path: str, result, fingerprint: str) -> None:
         )
 
 
-def rebuild_relationships(conn) -> dict:
+def rebuild_relationships(conn, checkout: Path | None = None) -> dict:
     """Delete and recreate local relationship rows from symbols and sites."""
     global REBUILD_MS
     started = time.perf_counter()
@@ -149,13 +154,18 @@ def rebuild_relationships(conn) -> dict:
     symbols = [dict(row) for row in conn.execute("SELECT * FROM symbols")]
     sites = [dict(row) for row in conn.execute("SELECT * FROM sites")]
     roles: dict[str, set[str]] = defaultdict(set)
-    for row in conn.execute("SELECT symbol_id, role FROM occurrences"):
+    occ_ranges: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for row in conn.execute("SELECT symbol_id, role, start_byte, end_byte FROM occurrences"):
         roles[row["symbol_id"]].add(row["role"])
+        occ_ranges[row["symbol_id"]].append((int(row["start_byte"]), int(row["end_byte"])))
     by_id = {row["symbol_id"]: row for row in symbols}
+    rust = _build_rust_index(conn, symbols, sites, roles, occ_ranges, checkout=checkout)
     conn.execute("DELETE FROM relationships")
     rows = []
-    rows.extend(_bind_sites(symbols, sites, by_id, roles))
+    rows.extend(_bind_sites(symbols, sites, by_id, roles, rust=rust))
     rows.extend(_pair_declarations(symbols, roles))
+    if rust is not None:
+        rows.extend(rust.build_trait_relationships())
     for row in rows:
         evidence, truncated = _evidence(row.pop("evidence"))
         conn.execute(
@@ -182,13 +192,13 @@ def rebuild_relationships(conn) -> dict:
     return {"relationships": len(rows), "relationship_rebuild_ms": REBUILD_MS}
 
 
-def _bind_sites(symbols, sites, by_id, roles) -> list[dict]:
+def _bind_sites(symbols, sites, by_id, roles, rust=None) -> list[dict]:
     out = []
     imports = [site for site in sites if site["site_kind"] == "import"]
     for site in sites:
         if site["site_kind"] not in {"call", "reference"}:
             if site["site_kind"] == "http_route" and site["rule_id"] != "http.cpp.table":
-                out.extend(_handler_binding(site, symbols, sites, by_id, imports, roles))
+                out.extend(_handler_binding(site, symbols, sites, by_id, imports, roles, rust=rust))
             continue
         payload = _load(site["payload_json"])
         if payload.get("unavailable"):
@@ -213,6 +223,7 @@ def _bind_sites(symbols, sites, by_id, roles) -> list[dict]:
             imports,
             by_id,
             roles,
+            rust=rust,
         )
         kind = "reference" if site["site_kind"] == "reference" else "call"
         if not targets:
@@ -246,7 +257,7 @@ def _bind_sites(symbols, sites, by_id, roles) -> list[dict]:
     return out
 
 
-def _handler_binding(site, symbols, sites, by_id, imports, roles) -> list[dict]:
+def _handler_binding(site, symbols, sites, by_id, imports, roles, rust=None) -> list[dict]:
     payload = _load(site["payload_json"])
     if payload.get("unavailable"):
         return []
@@ -261,6 +272,7 @@ def _handler_binding(site, symbols, sites, by_id, imports, roles) -> list[dict]:
         imports,
         by_id,
         roles,
+        rust=rust,
     )
     if status != "resolved" or len(targets) != 1:
         return []
@@ -279,12 +291,14 @@ def _handler_binding(site, symbols, sites, by_id, imports, roles) -> list[dict]:
     ]
 
 
-def _resolve_name(name, payload, site, symbols, imports, by_id, roles):
+def _resolve_name(name, payload, site, symbols, imports, by_id, roles, rust=None):
     if not name or name.startswith("<anonymous"):
         return "unresolved", "lang.call", [], "callee is not a named binding"
     qualifier = payload.get("qualifier") or ""
     receiver = payload.get("receiver") or ""
     arg_count = payload.get("args")
+    if rust is not None and site["path"].lower().endswith(".rs"):
+        return rust.resolve_call(name, qualifier, receiver, arg_count, site, symbols, by_id, roles)
     if qualifier:
         scope = _call_scope(site, by_id)
         if scope is None:
@@ -631,6 +645,15 @@ _PAYLOAD_KEEP = (
     "specifier",
     "names",
     "command",
+    "lang",
+    "path",
+    "glob",
+    "reexport",
+    "scope",
+    "type",
+    "type_path",
+    "trait",
+    "trait_path",
 )
 
 
@@ -786,11 +809,19 @@ def _strict_relative(from_path: str, spec: str) -> str | None:
 
 
 def _scope_json(symbol) -> str:
+    extra = {}
     if symbol.param_key:
-        return json.dumps(
-            {"scope": symbol.scope, "param_key": symbol.param_key},
-            ensure_ascii=True,
-        )
+        extra["param_key"] = symbol.param_key
+    if getattr(symbol, "impl_trait", None):
+        extra["impl_trait"] = symbol.impl_trait
+    if getattr(symbol, "impl_trait_path", None):
+        extra["impl_trait_path"] = symbol.impl_trait_path
+    if getattr(symbol, "impl_type_path", None):
+        extra["impl_type_path"] = symbol.impl_type_path
+    if getattr(symbol, "path_attr", False):
+        extra["path_attr"] = True
+    if extra:
+        return json.dumps({"scope": symbol.scope, **extra}, ensure_ascii=True)
     return json.dumps(symbol.scope, ensure_ascii=True)
 
 
@@ -807,15 +838,39 @@ def _stored_scope(raw) -> list:
     return []
 
 
-def _stored_param_key(raw) -> str | None:
+def _stored_scope_field(raw, key: str) -> str | None:
     try:
         value = json.loads(raw or "[]")
     except json.JSONDecodeError:
         return None
     if isinstance(value, dict):
-        key = value.get("param_key")
-        return key if isinstance(key, str) and key else None
+        field = value.get(key)
+        return field if isinstance(field, str) and field else None
     return None
+
+
+def _stored_param_key(raw) -> str | None:
+    return _stored_scope_field(raw, "param_key")
+
+
+def _stored_impl_trait(raw) -> str | None:
+    return _stored_scope_field(raw, "impl_trait")
+
+
+def _stored_impl_trait_path(raw) -> str | None:
+    return _stored_scope_field(raw, "impl_trait_path")
+
+
+def _stored_impl_type_path(raw) -> str | None:
+    return _stored_scope_field(raw, "impl_type_path")
+
+
+def _stored_path_attr(raw) -> bool:
+    try:
+        value = json.loads(raw or "[]")
+    except json.JSONDecodeError:
+        return False
+    return isinstance(value, dict) and bool(value.get("path_attr"))
 
 
 def _bind_handler_pointers(conn) -> None:
@@ -1033,3 +1088,979 @@ def weaker(left: str, right: str) -> str:
     if _STATUS_RANK[left] <= _STATUS_RANK[right]:
         return left
     return right
+
+
+def _strip_rust_generics(text: str) -> str:
+    """Strip balanced `<...>` generic/turbofish arguments from a Rust path."""
+    out: list[str] = []
+    depth = 0
+    for ch in text:
+        if ch == "<":
+            if depth == 0:
+                while out and out[-1].isspace():
+                    out.pop()
+                if len(out) >= 2 and out[-2] == ":" and out[-1] == ":":
+                    out.pop()
+                    out.pop()
+            depth += 1
+        elif ch == ">" and depth > 0:
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out)
+
+
+def _is_rust_crate_root(in_crate: str) -> bool:
+    parts = PurePosixPath(in_crate).parts
+    if in_crate in {"src/lib.rs", "src/main.rs", "build.rs"}:
+        return True
+    if len(parts) == 3 and parts[:2] == ("src", "bin") and parts[2].endswith(".rs"):
+        return True
+    if len(parts) == 4 and parts[:2] == ("src", "bin") and parts[3] == "main.rs":
+        return True
+    if len(parts) == 2 and parts[0] in {"tests", "examples", "benches"} and parts[1].endswith(".rs"):
+        return True
+    return False
+
+
+def _find_cargo_dir(rel_path: str, indexed_files: set[str], checkout: Path | None) -> str | None:
+    parent = PurePosixPath(rel_path).parent
+    while True:
+        anc = "" if str(parent) in {"", "."} else parent.as_posix()
+        cargo = f"{anc}/Cargo.toml" if anc else "Cargo.toml"
+        if cargo in indexed_files:
+            return anc
+        if checkout is not None and (checkout / cargo).is_file():
+            return anc
+        if not anc:
+            return None
+        parent = parent.parent
+
+
+def _relative_to_dir(rel_path: str, base_dir: str) -> str:
+    if not base_dir:
+        return rel_path
+    prefix = base_dir + "/"
+    return rel_path[len(prefix) :] if rel_path.startswith(prefix) else rel_path
+
+
+def _update_rust_file_detail(conn, path: str, prev_detail: str, info: dict) -> None:
+    payload: dict = {
+        "crate_root": info["crate_root"],
+        "module_path": info["module_path"],
+    }
+    if prev_detail:
+        try:
+            existing = json.loads(prev_detail)
+        except json.JSONDecodeError:
+            payload["note"] = prev_detail
+        else:
+            if isinstance(existing, dict) and existing.get("note"):
+                payload["note"] = existing["note"]
+    conn.execute(
+        "UPDATE file_structure SET detail = ? WHERE path = ?",
+        (json.dumps(payload, ensure_ascii=True, sort_keys=True), path),
+    )
+
+
+def _compute_rust_file_info(conn, symbols, roles, checkout: Path | None) -> dict[str, dict]:
+    indexed_files = {row["path"] for row in conn.execute("SELECT path FROM files")}
+    fs_rows = conn.execute(
+        "SELECT path, detail FROM file_structure WHERE language = 'rust'"
+    ).fetchall()
+    rust_files = {row["path"] for row in fs_rows}
+    if not rust_files:
+        rust_files = {row["path"] for row in symbols if row["language"] == "rust"}
+    if not rust_files:
+        return {}
+
+    mod_decls: dict[str, list[tuple[list[str], str]]] = defaultdict(list)
+    for row in symbols:
+        if row["language"] != "rust" or row["kind"] != "module":
+            continue
+        if "declaration" not in roles.get(row["symbol_id"], set()):
+            continue
+        if _stored_path_attr(row["scope_json"]):
+            continue
+        scope = _stored_scope(row["scope_json"])
+        if any(_label_kind(label) != "module" for label in scope):
+            continue
+        inline_mods = [_label_name(label) for label in scope]
+        mod_decls[row["path"]].append((inline_mods, row["name"]))
+
+    crate_dirs: dict[str, str | None] = {
+        path: _find_cargo_dir(path, indexed_files, checkout) for path in rust_files
+    }
+    roots: list[tuple[str, str, str]] = []
+    for path in sorted(rust_files):
+        cdir = crate_dirs[path]
+        if cdir is None:
+            continue
+        in_crate = _relative_to_dir(path, cdir)
+        if _is_rust_crate_root(in_crate):
+            roots.append((path, cdir, in_crate))
+
+    info: dict[str, dict] = {}
+    for root_path, cdir, in_crate in roots:
+        info[root_path] = {"crate_root": root_path, "module_path": []}
+        queue: list[tuple[str, list[str], bool]] = [(root_path, [], True)]
+        visited = {root_path}
+        while queue:
+            parent_path, parent_mod, is_root = queue.pop(0)
+            p = PurePosixPath(parent_path)
+            if is_root:
+                if in_crate in {"src/lib.rs", "src/main.rs", "build.rs"} or p.name == "main.rs":
+                    base_dirs = [p.parent]
+                else:
+                    base_dirs = [p.parent / p.stem, p.parent]
+            elif p.name == "mod.rs":
+                base_dirs = [p.parent]
+            else:
+                base_dirs = [p.parent / p.stem]
+            for inline_mods, mod_name in mod_decls.get(parent_path, []):
+                found_child = None
+                for base in base_dirs:
+                    search_dir = base.joinpath(*inline_mods) if inline_mods else base
+                    for candidate in (
+                        (search_dir / f"{mod_name}.rs").as_posix(),
+                        (search_dir / mod_name / "mod.rs").as_posix(),
+                    ):
+                        if candidate in rust_files and crate_dirs.get(candidate) == cdir:
+                            found_child = candidate
+                            break
+                    if found_child is not None:
+                        break
+                if found_child is None or found_child in visited:
+                    continue
+                if found_child in info and info[found_child]["crate_root"] != root_path:
+                    continue
+                visited.add(found_child)
+                child_mod = parent_mod + inline_mods + [mod_name]
+                info[found_child] = {"crate_root": root_path, "module_path": child_mod}
+                queue.append((found_child, child_mod, False))
+
+    for path in rust_files:
+        if path not in info:
+            info[path] = {"crate_root": None, "module_path": "unknown"}
+
+    for row in fs_rows:
+        _update_rust_file_detail(conn, row["path"], row["detail"] or "", info[row["path"]])
+    return info
+
+
+def _build_rust_index(
+    conn, symbols, sites, roles, occ_ranges, checkout: Path | None = None
+) -> _RustIndex | None:
+    file_info = _compute_rust_file_info(conn, symbols, roles, checkout)
+    if not file_info:
+        has_rust = any(row["language"] == "rust" for row in symbols) or any(
+            site["path"].lower().endswith(".rs") for site in sites
+        )
+        if not has_rust:
+            return None
+    return _RustIndex(file_info, symbols, sites, roles, occ_ranges)
+
+
+class _RustIndex:
+    """In-crate module, use/pub-use, and trait/impl resolution for Rust files."""
+
+    def __init__(
+        self, file_info: dict[str, dict], symbols: list[dict], sites: list[dict], roles, occ_ranges
+    ) -> None:
+        self.file_info = file_info
+        self.symbols = symbols
+        self.sites = sites
+        self.roles = roles
+        self.occ_ranges = occ_ranges
+        self.rust_symbols = [row for row in symbols if row["language"] == "rust"]
+        self.symbols_by_path: dict[str, list[dict]] = defaultdict(list)
+        for row in self.rust_symbols:
+            self.symbols_by_path[row["path"]].append(row)
+
+        self.crate_modules: dict[str, set[tuple[str, ...]]] = defaultdict(set)
+        self.crate_items: dict[str, dict[tuple[str, ...], list[dict]]] = defaultdict(lambda: defaultdict(list))
+        self.crate_known: dict[str, set[tuple[str, ...]]] = defaultdict(set)
+        self.crate_reexports: dict[str, dict[tuple[str, ...], list[tuple[str, ...]]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
+        self.crate_glob_reexports: dict[str, dict[tuple[str, ...], list[tuple[str, ...]]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
+        self.uses_by_path: dict[str, list[dict]] = defaultdict(list)
+        self.impl_sites: list[dict] = []
+
+        self._index_modules_and_items()
+        self._index_uses_and_reexports()
+        self._index_external_impl_methods()
+
+    def _file_crate(self, path: str) -> tuple[str | None, list[str] | None]:
+        entry = self.file_info.get(path)
+        if not entry or not entry["crate_root"] or not isinstance(entry["module_path"], list):
+            return None, None
+        return entry["crate_root"], list(entry["module_path"])
+
+    def _index_modules_and_items(self) -> None:
+        for path, entry in self.file_info.items():
+            crate_root = entry.get("crate_root")
+            mod_path = entry.get("module_path")
+            if not crate_root or not isinstance(mod_path, list):
+                continue
+            for idx in range(len(mod_path) + 1):
+                self.crate_modules[crate_root].add(tuple(mod_path[:idx]))
+
+        for row in self.rust_symbols:
+            crate_root, file_mod = self._file_crate(row["path"])
+            if crate_root is None or file_mod is None:
+                continue
+            scope = _stored_scope(row["scope_json"])
+            if any(_label_kind(label) in {"function", "method", "associated_function"} for label in scope):
+                continue
+            scope_names = [_label_name(label) for label in scope]
+            abs_path = tuple(file_mod + scope_names + [row["name"]])
+            self._add_crate_item(crate_root, abs_path, row)
+            if row["kind"] == "module":
+                self.crate_modules[crate_root].add(abs_path)
+
+    def _add_crate_item(self, crate_root: str, abs_path: tuple[str, ...], row: dict) -> None:
+        bucket = self.crate_items[crate_root][abs_path]
+        if not any(existing["symbol_id"] == row["symbol_id"] for existing in bucket):
+            bucket.append(row)
+
+    def _index_uses_and_reexports(self) -> None:
+        pending_reexports: list[tuple[str, list[str], dict]] = []
+        for site in self.sites:
+            if site["site_kind"] == "rust_impl":
+                self.impl_sites.append(site)
+                continue
+            if site["site_kind"] != "import":
+                continue
+            payload = _load(site["payload_json"])
+            if payload.get("lang") != "rust":
+                continue
+            use_scope = [str(item) for item in (payload.get("scope") or [])]
+            entry = {
+                "path": site["path"],
+                "scope": use_scope,
+                "segs": [str(item) for item in (payload.get("path") or [])],
+                "names": [item for item in (payload.get("names") or []) if isinstance(item, dict)],
+                "glob": bool(payload.get("glob")),
+                "reexport": bool(payload.get("reexport")),
+            }
+            self.uses_by_path[site["path"]].append(entry)
+            if entry["reexport"]:
+                crate_root, file_mod = self._file_crate(site["path"])
+                if crate_root is not None and file_mod is not None:
+                    if not any(_label_kind(label) != "module" for label in use_scope):
+                        use_mod = file_mod + [_label_name(label) for label in use_scope]
+                        for item in entry["names"]:
+                            local = item.get("local")
+                            if local:
+                                self.crate_known[crate_root].add(tuple(use_mod + [local]))
+                        pending_reexports.append((crate_root, use_mod, entry))
+
+        for crate_root, use_mod, entry in pending_reexports:
+            if entry["glob"]:
+                kind, target = self._resolve_raw_path(crate_root, use_mod, entry["segs"])
+                if kind == "in_crate" and target is not None:
+                    self.crate_glob_reexports[crate_root][tuple(use_mod)].append(target)
+                continue
+            for item in entry["names"]:
+                exported = item.get("exported") or ""
+                local = item.get("local") or ""
+                if not exported or not local:
+                    continue
+                raw = list(entry["segs"]) if exported == "self" else list(entry["segs"]) + [exported]
+                kind, target = self._resolve_raw_path(crate_root, use_mod, raw)
+                if kind == "in_crate" and target is not None:
+                    self.crate_reexports[crate_root][tuple(use_mod + [local])].append(target)
+
+    def _index_external_impl_methods(self) -> None:
+        for row in self.rust_symbols:
+            if row["kind"] not in {"method", "associated_function"}:
+                continue
+            scope = _stored_scope(row["scope_json"])
+            if not scope or _label_kind(scope[-1]) != "impl":
+                continue
+            type_path = _stored_impl_type_path(row["scope_json"]) or _label_name(scope[-1])
+            crate_root, file_mod = self._file_crate(row["path"])
+            if crate_root is None or file_mod is None:
+                continue
+            mod_scope = [label for label in scope[:-1] if _label_kind(label) == "module"]
+            status, _rule, hits, _reason = self._resolve_symbol_path(
+                row["path"], mod_scope, type_path, kinds=_RUST_TYPE_KINDS
+            )
+            if status in {"resolved", "candidate"} and len(hits) == 1:
+                target_type = hits[0]
+                t_root, t_mod = self._file_crate(target_type["path"])
+                if t_root == crate_root and t_mod is not None:
+                    t_scope = [_label_name(label) for label in _stored_scope(target_type["scope_json"])]
+                    type_abs = tuple(t_mod + t_scope + [target_type["name"]])
+                    self._add_crate_item(crate_root, type_abs + (row["name"],), row)
+
+    def _in_crate_anchor(self, crate_root: str, cur_mod: list[str], first: str) -> bool:
+        cand = tuple(cur_mod + [first])
+        return (
+            cand in self.crate_modules[crate_root]
+            or cand in self.crate_items[crate_root]
+            or cand in self.crate_known[crate_root]
+            or cand in self.crate_reexports[crate_root]
+        )
+
+    def _resolve_raw_path(
+        self, crate_root: str, cur_mod: list[str], segments: list[str]
+    ) -> tuple[str, tuple[str, ...] | None]:
+        if not segments:
+            return "unresolved", None
+        first = segments[0]
+        if first == "::" or first in _RUST_STDLIB_CRATES:
+            return "extern", None
+        if first == "crate":
+            return "in_crate", tuple(segments[1:])
+        if first == "self":
+            return "in_crate", tuple(cur_mod + segments[1:])
+        if first == "super":
+            n_super = 0
+            while n_super < len(segments) and segments[n_super] == "super":
+                n_super += 1
+            if n_super > len(cur_mod):
+                return "excess_super", None
+            base = cur_mod[: len(cur_mod) - n_super]
+            return "in_crate", tuple(base + segments[n_super:])
+        if self._in_crate_anchor(crate_root, cur_mod, first):
+            return "in_crate", tuple(cur_mod + segments)
+        return "extern", None
+
+    def _items_at(self, crate_root: str, target: tuple[str, ...], kinds: set[str] | None) -> list[dict]:
+        rows = self.crate_items[crate_root].get(target, [])
+        if kinds is None:
+            return list(rows)
+        return [row for row in rows if row["kind"] in kinds]
+
+    def _resolve_target_symbols(
+        self, crate_root: str, target: tuple[str, ...], *, kinds: set[str] | None
+    ) -> tuple[list[dict], int, bool]:
+        """Follow pub use reexports. Returns (hits, hops, via_glob)."""
+        direct = self._items_at(crate_root, target, kinds)
+        if direct:
+            return direct, 0, False
+        seen = {target}
+        frontier: list[tuple[tuple[str, ...], int, bool]] = [(target, 0, False)]
+        found: list[tuple[list[dict], int, bool]] = []
+        while frontier:
+            path, hops, via_glob = frontier.pop(0)
+            if hops >= 6:
+                continue
+            for split in range(len(path), 0, -1):
+                head = path[:split]
+                tail = path[split:]
+                for redirected in self.crate_reexports[crate_root].get(head, []):
+                    nxt = redirected + tail
+                    if nxt in seen:
+                        continue
+                    seen.add(nxt)
+                    hits = self._items_at(crate_root, nxt, kinds)
+                    if hits:
+                        found.append((hits, hops + 1, via_glob))
+                    else:
+                        frontier.append((nxt, hops + 1, via_glob))
+                if tail:
+                    parent_mod = head[:-1]
+                    for glob_mod in self.crate_glob_reexports[crate_root].get(head, []):
+                        nxt = glob_mod + tail
+                        if nxt in seen:
+                            continue
+                        seen.add(nxt)
+                        hits = self._items_at(crate_root, nxt, kinds)
+                        if hits:
+                            found.append((hits, hops + 1, True))
+                        else:
+                            frontier.append((nxt, hops + 1, True))
+                    _ = parent_mod
+            if found:
+                min_hops = min(h for _, h, _ in found)
+                combined: list[dict] = []
+                seen_ids: set[str] = set()
+                any_glob = False
+                for group, h, g in found:
+                    if h == min_hops:
+                        any_glob = any_glob or g
+                        for sym in group:
+                            if sym["symbol_id"] not in seen_ids:
+                                seen_ids.add(sym["symbol_id"])
+                                combined.append(sym)
+                return combined, min_hops, any_glob
+        return [], 0, False
+
+    def _visible_uses(self, path: str, caller_chain: list[str]) -> list[dict]:
+        visible = []
+        for entry in self.uses_by_path.get(path, []):
+            scope = entry["scope"]
+            if len(scope) <= len(caller_chain) and caller_chain[: len(scope)] == scope:
+                visible.append(entry)
+        visible.sort(key=lambda item: len(item["scope"]), reverse=True)
+        return visible
+
+    def _use_mod(self, file_mod: list[str], use_scope: list[str]) -> list[str]:
+        return file_mod + [_label_name(label) for label in use_scope if _label_kind(label) == "module"]
+
+    def _lookup_via_uses(
+        self,
+        path: str,
+        caller_chain: list[str],
+        first: str,
+        tail: list[str],
+        *,
+        kinds: set[str],
+        arg_count: int | None = None,
+    ):
+        crate_root, file_mod = self._file_crate(path)
+        if crate_root is None or file_mod is None:
+            return None
+        visible = self._visible_uses(path, caller_chain)
+        explicit_matches: list[tuple[int, dict, dict]] = []
+        best_depth = -1
+        for entry in visible:
+            if entry["glob"]:
+                continue
+            depth = len(entry["scope"])
+            if best_depth >= 0 and depth < best_depth:
+                break
+            for item in entry["names"]:
+                if item.get("local") == first:
+                    explicit_matches.append((depth, entry, item))
+                    best_depth = depth
+        if explicit_matches:
+            hits: list[dict] = []
+            seen_ids: set[str] = set()
+            saw_extern = False
+            saw_excess_super = False
+            max_hops = 0
+            any_glob = False
+            for _depth, entry, item in explicit_matches:
+                use_mod = self._use_mod(file_mod, entry["scope"])
+                exported = item.get("exported") or ""
+                raw = list(entry["segs"]) if exported == "self" else list(entry["segs"]) + [exported]
+                kind, resolved = self._resolve_raw_path(crate_root, use_mod, raw)
+                if kind == "extern":
+                    saw_extern = True
+                    continue
+                if kind == "excess_super":
+                    saw_excess_super = True
+                    continue
+                if kind == "in_crate" and resolved is not None:
+                    target = resolved + tuple(tail)
+                    found, hops, via_glob = self._resolve_target_symbols(crate_root, target, kinds=kinds)
+                    max_hops = max(max_hops, hops)
+                    any_glob = any_glob or via_glob
+                    for sym in found:
+                        if sym["symbol_id"] not in seen_ids:
+                            seen_ids.add(sym["symbol_id"])
+                            hits.append(sym)
+            if hits:
+                if len(hits) == 1:
+                    if any_glob or max_hops > 1:
+                        return (
+                            "candidate",
+                            "bind.rust.glob" if any_glob else "bind.rust.use",
+                            hits,
+                            "multi-hop pub use re-export" if max_hops > 1 else "glob re-export candidate",
+                        )
+                    return "resolved", "bind.rust.use", hits, "rust use binding"
+                return _finish_hits(hits, arg_count, "bind.rust.use", "several symbols match rust use")
+            if saw_extern:
+                return "unresolved", "bind.rust.extern", [], "imported from external crate"
+            if saw_excess_super:
+                return "unresolved", "bind.rust.use", [], "excess super in use path"
+            return "unresolved", "bind.rust.use", [], "rust use target has no matching symbol"
+
+        glob_hits: list[dict] = []
+        seen_ids = set()
+        for entry in visible:
+            if not entry["glob"]:
+                continue
+            use_mod = self._use_mod(file_mod, entry["scope"])
+            kind, resolved = self._resolve_raw_path(crate_root, use_mod, entry["segs"])
+            if kind != "in_crate" or resolved is None:
+                continue
+            target = resolved + (first,) + tuple(tail)
+            found, _hops, _via_glob = self._resolve_target_symbols(crate_root, target, kinds=kinds)
+            for sym in found:
+                if sym["symbol_id"] not in seen_ids:
+                    seen_ids.add(sym["symbol_id"])
+                    glob_hits.append(sym)
+        if len(glob_hits) == 1:
+            return "candidate", "bind.rust.glob", glob_hits, "glob import is a candidate binding"
+        if len(glob_hits) > 1:
+            return "ambiguous", "bind.rust.glob", glob_hits, "several glob imports match"
+        return None
+
+    def _same_file_qualified(
+        self, path: str, caller_chain: list[str], components: list[str], kinds: set[str]
+    ) -> list[dict]:
+        mod_chain = [label for label in caller_chain if _label_kind(label) == "module"]
+        mod_names = [_label_name(label) for label in mod_chain]
+        for length in range(len(mod_names), -1, -1):
+            want = "::".join(mod_names[:length] + components)
+            hits = [
+                row
+                for row in self.symbols_by_path.get(path, [])
+                if row["qualified_name"] == want and row["kind"] in kinds and row["name"] == components[-1]
+            ]
+            if hits:
+                return hits
+        return []
+
+    def _same_file_unqualified(
+        self, path: str, caller_chain: list[str], name: str, kinds: set[str]
+    ) -> list[dict]:
+        for length in range(len(caller_chain), -1, -1):
+            prefix = tuple(caller_chain[:length])
+            hits = [
+                row
+                for row in self.symbols_by_path.get(path, [])
+                if row["name"] == name
+                and tuple(_stored_scope(row["scope_json"])) == prefix
+                and row["kind"] in kinds
+            ]
+            if hits:
+                return hits
+        return []
+
+    def _caller_context(self, site: dict, by_id: dict) -> tuple[list[str], list[str] | None]:
+        enclosing_id = site.get("enclosing_symbol_id")
+        caller_chain: list[str] = []
+        if enclosing_id and enclosing_id in by_id:
+            sym = by_id[enclosing_id]
+            caller_chain = _stored_scope(sym["scope_json"]) + [f"{sym['kind']}:{sym['name']}"]
+        crate_root, file_mod = self._file_crate(site["path"])
+        if crate_root is None or file_mod is None:
+            return caller_chain, None
+        inline_mods = [_label_name(label) for label in caller_chain if _label_kind(label) == "module"]
+        return caller_chain, file_mod + inline_mods
+
+    def _finish_path_hits(self, hits: list[dict], hops: int, via_glob: bool, rule: str, arg_count: int | None):
+        if len(hits) == 1:
+            if via_glob or hops > 1:
+                return (
+                    "candidate",
+                    "bind.rust.glob" if via_glob else rule,
+                    hits,
+                    "multi-hop pub use re-export" if hops > 1 else "glob re-export candidate",
+                )
+            return "resolved", rule, hits, "rust module path binding"
+        if len(hits) > 1:
+            return _finish_hits(hits, arg_count, rule, "several symbols match rust module path")
+        return "unresolved", rule, [], "rust path has no matching symbol"
+
+    def _resolve_impl_target_type(self, row: dict) -> dict | None:
+        scope = _stored_scope(row["scope_json"])
+        if not scope or _label_kind(scope[-1]) != "impl":
+            return None
+        type_path = _stored_impl_type_path(row["scope_json"]) or _label_name(scope[-1])
+        mod_scope = [label for label in scope[:-1] if _label_kind(label) == "module"]
+        status, _rule, hits, _reason = self._resolve_symbol_path(
+            row["path"], mod_scope, type_path, kinds=_RUST_TYPE_KINDS
+        )
+        if status in {"resolved", "candidate"} and len(hits) == 1:
+            return hits[0]
+        return None
+
+    def _resolve_member_owner_type(self, row: dict) -> dict | None:
+        scope = _stored_scope(row["scope_json"])
+        if not scope:
+            return None
+        tail = scope[-1]
+        if _label_kind(tail) == "impl":
+            return self._resolve_impl_target_type(row)
+        if row["kind"] == "variant" and _label_kind(tail) == "enum":
+            enum_name = _label_name(tail)
+            enum_scope = scope[:-1]
+            for cand in self.symbols_by_path.get(row["path"], []):
+                if (
+                    cand["kind"] == "enum"
+                    and cand["name"] == enum_name
+                    and _stored_scope(cand["scope_json"]) == enum_scope
+                ):
+                    return cand
+        return None
+
+    def _row_module(self, row: dict) -> list[str] | None:
+        crate_root, file_mod = self._file_crate(row["path"])
+        if crate_root is None or file_mod is None:
+            return None
+        scope = _stored_scope(row["scope_json"])
+        inline_mods = [_label_name(label) for label in scope if _label_kind(label) == "module"]
+        return file_mod + inline_mods
+
+    def _resolve_self(
+        self,
+        name: str,
+        site: dict,
+        by_id: dict,
+        caller_chain: list[str],
+        *,
+        kinds: set[str] = _FUNCTION_KINDS,
+    ):
+        container_idx = -1
+        for idx in range(len(caller_chain) - 1, -1, -1):
+            if _label_kind(caller_chain[idx]) in {"impl", "trait"}:
+                container_idx = idx
+                break
+        if container_idx < 0:
+            return "unresolved", "bind.rust.self", [], "Self used outside an impl or trait"
+
+        container = caller_chain[container_idx]
+        container_kind = _label_kind(container)
+        container_name = _label_name(container)
+        prefix = caller_chain[:container_idx]
+
+        if container_kind == "trait":
+            expected_scope = prefix + [container]
+            hits = [
+                row
+                for row in self.symbols_by_path.get(site["path"], [])
+                if row["kind"] in kinds
+                and row["name"] == name
+                and _stored_scope(row["scope_json"]) == expected_scope
+            ]
+            if not hits:
+                return "unresolved", "bind.rust.self", [], "Self method not found in enclosing trait"
+            if len(hits) == 1:
+                return "resolved", "bind.rust.self", hits, "Self method in enclosing trait"
+            return "ambiguous", "bind.rust.self", hits, "several methods match Self in trait"
+
+        enclosing_id = site.get("enclosing_symbol_id")
+        impl_member = by_id.get(enclosing_id) if enclosing_id else None
+        if impl_member is not None and container_idx != len(caller_chain) - 2 and container_idx + 1 < len(caller_chain):
+            member_label = caller_chain[container_idx + 1]
+            member_scope = caller_chain[: container_idx + 1]
+            for row in self.symbols_by_path.get(site["path"], []):
+                if (
+                    f"{row['kind']}:{row['name']}" == member_label
+                    and _stored_scope(row["scope_json"]) == member_scope
+                ):
+                    impl_member = row
+                    break
+
+        crate_root, file_mod = self._file_crate(site["path"])
+        mod_scope = [label for label in prefix if _label_kind(label) == "module"]
+        impl_mod = (
+            file_mod + [_label_name(label) for label in mod_scope]
+            if crate_root is not None and file_mod is not None
+            else None
+        )
+        want_impl_label = f"impl:{container_name}"
+        want_enum_label = f"enum:{container_name}"
+        impl_member_kinds = (kinds & {"method", "associated_function", "const"})
+        allow_variants = "variant" in kinds
+
+        impl_hits: list[dict] = []
+        for row in self.rust_symbols:
+            if row["name"] != name:
+                continue
+            row_scope = _stored_scope(row["scope_json"])
+            if not row_scope:
+                continue
+            tail = row_scope[-1]
+            is_impl_hit = row["kind"] in impl_member_kinds and tail == want_impl_label
+            is_variant_hit = allow_variants and row["kind"] == "variant" and tail == want_enum_label
+            if not (is_impl_hit or is_variant_hit):
+                continue
+            if crate_root is not None:
+                if self._file_crate(row["path"])[0] != crate_root:
+                    continue
+            elif row["path"] != site["path"]:
+                continue
+            impl_hits.append(row)
+
+        if len(impl_hits) > 1:
+            enc_type_path = (
+                _stored_impl_type_path(impl_member["scope_json"]) if impl_member is not None else None
+            ) or container_name
+            enc_status, _r, enc_type_hits, _reason = self._resolve_symbol_path(
+                site["path"], mod_scope, enc_type_path, kinds=_RUST_TYPE_KINDS
+            )
+            enc_type_id = (
+                enc_type_hits[0]["symbol_id"]
+                if enc_status in {"resolved", "candidate"} and len(enc_type_hits) == 1
+                else None
+            )
+            narrowed: list[dict] = []
+            if enc_type_id is not None:
+                for row in impl_hits:
+                    row_type = self._resolve_member_owner_type(row)
+                    if row_type is not None and row_type["symbol_id"] == enc_type_id:
+                        narrowed.append(row)
+            if not narrowed and impl_mod is not None:
+                narrowed = [row for row in impl_hits if self._row_module(row) == impl_mod]
+            if narrowed:
+                impl_hits = narrowed
+
+        hits = list(impl_hits)
+        enc_trait = _stored_impl_trait(impl_member["scope_json"]) if impl_member is not None else None
+        if enc_trait:
+            enc_trait_path = _stored_impl_trait_path(impl_member["scope_json"]) or enc_trait
+            t_status, _r, t_hits, _reason = self._resolve_symbol_path(
+                site["path"], mod_scope, enc_trait_path, kinds={"trait"}
+            )
+            if t_status in {"resolved", "candidate"} and len(t_hits) == 1:
+                trait_sym = t_hits[0]
+                overridden_in_this_trait_impl = any(
+                    _stored_impl_trait(row["scope_json"]) == enc_trait
+                    and (_stored_impl_trait_path(row["scope_json"]) or enc_trait) == enc_trait_path
+                    for row in impl_hits
+                )
+                if not overridden_in_this_trait_impl:
+                    seen_ids = {row["symbol_id"] for row in hits}
+                    for method in self._trait_methods(trait_sym, kinds=kinds).get(name, []):
+                        if method["symbol_id"] not in seen_ids:
+                            seen_ids.add(method["symbol_id"])
+                            hits.append(method)
+
+        if not hits:
+            return "unresolved", "bind.rust.self", [], "Self member not found in impl"
+        if len(hits) == 1:
+            return "resolved", "bind.rust.self", hits, "Self member binding"
+        return "ambiguous", "bind.rust.self", hits, "several members match Self"
+
+    def resolve_call(self, name, qualifier, receiver, arg_count, site, symbols, by_id, roles):
+        if not qualifier and receiver and receiver not in {"this", "self"}:
+            return "unresolved", "lang.call", [], "receiver type is not known from syntax"
+        caller_chain, cur_mod = self._caller_context(site, by_id)
+        crate_root, _file_mod = self._file_crate(site["path"])
+        clean_name = _strip_rust_generics(str(name or "").strip())
+        is_ref = site["site_kind"] == "reference"
+        target_kinds = _RUST_VALUE_KINDS if is_ref else _RUST_CALL_KINDS
+        eff_args = None if is_ref else arg_count
+
+        if qualifier:
+            text = _strip_rust_generics(str(qualifier).strip())
+            if text.startswith("::"):
+                return "unresolved", "bind.rust.extern", [], "external crate path"
+            q_parts = [part.strip() for part in text.split("::") if part.strip()]
+            if not q_parts or any(not _plain_component(part) for part in q_parts) or not _plain_component(clean_name):
+                return "unresolved", "bind.rust.path", [], "qualifier is not a supported rust path"
+            first = q_parts[0]
+            if first == "Self":
+                if len(q_parts) != 1:
+                    return "unresolved", "bind.rust.self", [], "nested Self path is not supported"
+                return self._resolve_self(clean_name, site, by_id, caller_chain, kinds=target_kinds)
+            if first in _RUST_STDLIB_CRATES:
+                return "unresolved", "bind.rust.extern", [], "external crate path"
+            if first in {"crate", "self", "super"}:
+                if crate_root is None or cur_mod is None:
+                    return "unresolved", "bind.rust.path", [], "file module path is unknown"
+                kind, target = self._resolve_raw_path(crate_root, cur_mod, q_parts + [clean_name])
+                if kind == "excess_super":
+                    return "unresolved", "bind.rust.path", [], "excess super in path"
+                if kind != "in_crate" or target is None:
+                    return "unresolved", "bind.rust.extern", [], "external crate path"
+                hits, hops, via_glob = self._resolve_target_symbols(
+                    crate_root, target, kinds=target_kinds
+                )
+                return self._finish_path_hits(hits, hops, via_glob, "bind.rust.path", eff_args)
+
+            # Precedence: same-file scope -> use -> in-crate path
+            local_hits = self._same_file_qualified(
+                site["path"], caller_chain, q_parts + [clean_name], target_kinds
+            )
+            if local_hits:
+                return _finish_hits(local_hits, eff_args, "bind.qualified", "same-file qualified binding")
+            via_use = self._lookup_via_uses(
+                site["path"],
+                caller_chain,
+                first,
+                q_parts[1:] + [clean_name],
+                kinds=target_kinds,
+                arg_count=eff_args,
+            )
+            if via_use is not None:
+                return via_use
+            if crate_root is not None and cur_mod is not None:
+                kind, target = self._resolve_raw_path(crate_root, cur_mod, q_parts + [clean_name])
+                if kind == "in_crate" and target is not None:
+                    hits, hops, via_glob = self._resolve_target_symbols(
+                        crate_root, target, kinds=target_kinds
+                    )
+                    return self._finish_path_hits(hits, hops, via_glob, "bind.rust.path", eff_args)
+                return "unresolved", "bind.rust.extern", [], "external crate path"
+            scope = _call_scope(site, by_id)
+            if scope is not None:
+                res = _qualified(clean_name, text, eff_args, symbols, scope, roles)
+                if res[0] != "unresolved":
+                    return res
+            return "unresolved", "bind.rust.extern", [], "external crate path"
+
+        # Bare single-identifier value reference: scope (const/static) -> use/glob only (no checkout-unique).
+        if is_ref:
+            local_vals = self._same_file_unqualified(
+                site["path"], caller_chain, clean_name, _RUST_BARE_SCOPE_KINDS
+            )
+            if local_vals:
+                return _finish_hits(local_vals, None, "bind.scope", "enclosing scope binding")
+            via_use = self._lookup_via_uses(
+                site["path"], caller_chain, clean_name, [], kinds=_RUST_VALUE_KINDS, arg_count=None
+            )
+            if via_use is not None:
+                return via_use
+            return "unresolved", "lang.ref", [], "bare identifier has no scope or use binding"
+
+        # Unqualified call: same-file scope -> use/glob -> checkout-unique
+        scoped = _scope_lookup(clean_name, site, symbols, by_id)
+        if scoped:
+            return _finish_hits(scoped, arg_count, "bind.scope", "enclosing scope binding")
+        via_use = self._lookup_via_uses(
+            site["path"], caller_chain, clean_name, [], kinds=_RUST_CALL_KINDS, arg_count=arg_count
+        )
+        if via_use is not None:
+            return via_use
+        return _checkout_name(clean_name, symbols)
+
+    def _resolve_symbol_path(
+        self, path: str, scope_chain: list[str], raw_path: str, *, kinds: set[str]
+    ):
+        text = _strip_rust_generics((raw_path or "").strip())
+        if not text:
+            return "unresolved", "bind.rust.path", [], "empty path"
+        if text.startswith("::"):
+            return "unresolved", "bind.rust.extern", [], "external crate path"
+        parts = [part.strip() for part in text.split("::") if part.strip()]
+        if not parts or any(not _plain_component(part) for part in parts):
+            return "unresolved", "bind.rust.path", [], "unsupported rust path"
+        first = parts[0]
+        if first in _RUST_STDLIB_CRATES:
+            return "unresolved", "bind.rust.extern", [], "external crate path"
+        crate_root, file_mod = self._file_crate(path)
+        cur_mod = (
+            file_mod + [_label_name(label) for label in scope_chain if _label_kind(label) == "module"]
+            if crate_root is not None and file_mod is not None
+            else None
+        )
+        if first in {"crate", "self", "super"}:
+            if crate_root is None or cur_mod is None:
+                return "unresolved", "bind.rust.path", [], "file module path is unknown"
+            kind, target = self._resolve_raw_path(crate_root, cur_mod, parts)
+            if kind != "in_crate" or target is None:
+                return "unresolved", "bind.rust.extern", [], "external crate path"
+            hits, hops, via_glob = self._resolve_target_symbols(crate_root, target, kinds=kinds)
+            return self._finish_path_hits(hits, hops, via_glob, "bind.rust.path", None)
+
+        if len(parts) == 1:
+            local = self._same_file_unqualified(path, scope_chain, first, kinds)
+            if local:
+                return _finish_hits(local, None, "bind.scope", "same-file symbol")
+            via_use = self._lookup_via_uses(path, scope_chain, first, [], kinds=kinds)
+            if via_use is not None:
+                return via_use
+            if crate_root is not None and cur_mod is not None:
+                hits, hops, via_glob = self._resolve_target_symbols(
+                    crate_root, tuple(cur_mod + [first]), kinds=kinds
+                )
+                if hits:
+                    return self._finish_path_hits(hits, hops, via_glob, "bind.rust.path", None)
+            return "unresolved", "bind.rust.extern", [], "symbol not found in crate"
+
+        local_q = self._same_file_qualified(path, scope_chain, parts, kinds)
+        if local_q:
+            return _finish_hits(local_q, None, "bind.qualified", "same-file qualified symbol")
+        via_use = self._lookup_via_uses(path, scope_chain, first, parts[1:], kinds=kinds)
+        if via_use is not None:
+            return via_use
+        if crate_root is not None and cur_mod is not None:
+            kind, target = self._resolve_raw_path(crate_root, cur_mod, parts)
+            if kind == "in_crate" and target is not None:
+                hits, hops, via_glob = self._resolve_target_symbols(crate_root, target, kinds=kinds)
+                if hits:
+                    return self._finish_path_hits(hits, hops, via_glob, "bind.rust.path", None)
+        return "unresolved", "bind.rust.extern", [], "external crate path"
+
+    def _trait_methods(self, trait_sym: dict, *, kinds: set[str] = _FUNCTION_KINDS) -> dict[str, list[dict]]:
+        expected_scope = _stored_scope(trait_sym["scope_json"]) + [f"trait:{trait_sym['name']}"]
+        by_name: dict[str, list[dict]] = defaultdict(list)
+        for row in self.symbols_by_path.get(trait_sym["path"], []):
+            if row["kind"] not in kinds:
+                continue
+            if _stored_scope(row["scope_json"]) == expected_scope:
+                by_name[row["name"]].append(row)
+        return by_name
+
+    def build_trait_relationships(self) -> list[dict]:
+        out: list[dict] = []
+        for site in self.impl_sites:
+            payload = _load(site["payload_json"])
+            trait_raw = payload.get("trait_path") or payload.get("trait") or ""
+            type_raw = payload.get("type_path") or payload.get("type") or ""
+            scope_chain = [str(item) for item in (payload.get("scope") or [])]
+            if not trait_raw:
+                continue
+
+            trait_status, trait_rule, trait_hits, trait_reason = self._resolve_symbol_path(
+                site["path"], scope_chain, trait_raw, kinds={"trait"}
+            )
+            if not trait_hits:
+                continue
+
+            type_status, _type_rule, type_hits, _type_reason = self._resolve_symbol_path(
+                site["path"], scope_chain, type_raw, kinds=_RUST_TYPE_KINDS
+            )
+            if len(type_hits) == 1:
+                type_sym = type_hits[0]
+                cap_status, cap_rule, cap_traits, cap_reason = _cap(
+                    trait_status, trait_rule, trait_hits, trait_reason
+                )
+                edge_status = weaker(cap_status, type_status) if cap_status != "ambiguous" else "ambiguous"
+                for trait_sym in cap_traits:
+                    out.append(
+                        _rel(
+                            kind="rust_impl_trait",
+                            status=edge_status,
+                            rule_id=cap_rule,
+                            reason=cap_reason,
+                            source_site_id=site["site_id"],
+                            source_symbol_id=type_sym["symbol_id"],
+                            target_symbol_id=trait_sym["symbol_id"],
+                            target_key=trait_sym["qualified_name"],
+                            evidence=[site["expression_text"], trait_sym["qualified_name"]],
+                        )
+                    )
+
+            if len(trait_hits) != 1 or trait_status == "ambiguous":
+                continue
+            trait_sym = trait_hits[0]
+            trait_methods = self._trait_methods(trait_sym)
+            method_status = weaker(trait_status, "resolved")
+            expected_impl_scope = scope_chain + [f"impl:{payload.get('type') or ''}"]
+            impl_start = site["start_byte"]
+            impl_end = site["end_byte"]
+            for row in self.symbols_by_path.get(site["path"], []):
+                if row["kind"] not in {"method", "associated_function"}:
+                    continue
+                if _stored_scope(row["scope_json"]) != expected_impl_scope:
+                    continue
+                if not self._symbol_in_byte_range(row, impl_start, impl_end):
+                    continue
+                targets = trait_methods.get(row["name"], [])
+                if len(targets) != 1:
+                    continue
+                target_method = targets[0]
+                out.append(
+                    _rel(
+                        kind="rust_trait_method_impl",
+                        status=method_status,
+                        rule_id="rust.trait_method_impl",
+                        reason=f"implements trait method {target_method['qualified_name']}",
+                        source_site_id=None,
+                        source_symbol_id=row["symbol_id"],
+                        target_symbol_id=target_method["symbol_id"],
+                        target_key=target_method["qualified_name"],
+                        evidence=[
+                            row["signature"] or row["qualified_name"],
+                            target_method["signature"] or target_method["qualified_name"],
+                        ],
+                    )
+                )
+        return out
+
+    def _symbol_in_byte_range(self, row: dict, start_byte: int, end_byte: int) -> bool:
+        ranges = self.occ_ranges.get(row["symbol_id"], [])
+        return any(start_byte <= s_start and s_end <= end_byte for s_start, s_end in ranges)

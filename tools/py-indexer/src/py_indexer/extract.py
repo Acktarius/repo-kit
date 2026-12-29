@@ -61,6 +61,10 @@ class SymbolRec:
     body_hash: str | None = None
     role: str = "decl_and_def"
     param_key: str | None = None
+    impl_trait: str | None = None
+    impl_trait_path: str | None = None
+    impl_type_path: str | None = None
+    path_attr: bool = False
     start_line: int = 1
     start_col: int = 1
     end_line: int = 1
@@ -296,6 +300,7 @@ class _Walker:
         self.bindings: dict[str, str] = {}
         self.http_tables: set[str] = set()
         self._enclosing: list[str] = []
+        self._impl_meta: list[tuple[str | None, str | None, str | None]] = []
         self._anon: dict[tuple, int] = {}
         self._dup: dict[tuple, int] = {}
 
@@ -355,6 +360,10 @@ class _Walker:
         body_hash: str | None = None,
         anon: bool = False,
         param_key: str | None = None,
+        impl_trait: str | None = None,
+        impl_trait_path: str | None = None,
+        impl_type_path: str | None = None,
+        path_attr: bool = False,
     ) -> str:
         signature, sig_cut = clip(_norm(signature), SIGNATURE_CHARS)
         params = _norm(params)[:SIGNATURE_CHARS]
@@ -404,6 +413,10 @@ class _Walker:
                 body_hash=body_hash,
                 role=role,
                 param_key=param_key,
+                impl_trait=impl_trait,
+                impl_trait_path=impl_trait_path,
+                impl_type_path=impl_type_path,
+                path_attr=path_attr,
                 start_line=loc[0],
                 start_col=loc[1],
                 end_line=loc[2],
@@ -826,6 +839,8 @@ def _split_qualified_call(source: bytes, func) -> tuple[str, str]:
 def _callee(walk: _Walker, func) -> tuple[str, str, str]:
     if func is None:
         return "", "", ""
+    if func.type == "generic_function":
+        return _callee(walk, func.child_by_field_name("function"))
     if func.type in {"identifier", "field_identifier", "property_identifier"}:
         return _node_text(walk.source, func), "", ""
     if func.type == "member_expression":
@@ -839,6 +854,12 @@ def _callee(walk: _Walker, func) -> tuple[str, str, str]:
             receiver = _node_text(walk.source, obj)
         return name, receiver, ""
     if func.type == "field_expression":
+        if walk.lang == "rust":
+            name_node = func.child_by_field_name("field")
+            value_node = func.child_by_field_name("value")
+            name = _node_text(walk.source, name_node) if name_node is not None else _node_text(walk.source, func).split(".")[-1]
+            receiver = _node_text(walk.source, value_node) if value_node is not None else ""
+            return name, receiver, ""
         name_node = func.child_by_field_name("field") or func.child_by_field_name("name")
         scope = func.child_by_field_name("argument") or func.child_by_field_name("scope") or func.child_by_field_name("object")
         name = _node_text(walk.source, name_node) if name_node is not None else _node_text(walk.source, func).split(".")[-1]
@@ -1662,18 +1683,81 @@ def _command_token(value: str) -> bool:
     return value[0].isalpha() or value.startswith("--")
 
 
+def _rust_bare_type(source: bytes, node) -> str:
+    if node is None:
+        return "<impl>"
+    while node.type == "generic_type":
+        inner = node.child_by_field_name("type")
+        if inner is None:
+            break
+        node = inner
+    if node.type == "type_identifier":
+        return _node_text(source, node)
+    if node.type == "scoped_type_identifier":
+        path = node.child_by_field_name("path")
+        name = node.child_by_field_name("name")
+        if name is not None:
+            prefix = _rust_bare_type(source, path) if path is not None else ""
+            leaf = _node_text(source, name)
+            if prefix and prefix != "<impl>":
+                return f"{prefix}::{leaf}"
+            raw = _node_text(source, node).lstrip()
+            return f"::{leaf}" if raw.startswith("::") else leaf
+    text = _node_text(source, node)
+    return text.split("<", 1)[0].strip() or "<impl>"
+
+
+def _rust_impl_name(source: bytes, node) -> tuple[str, str | None]:
+    full = _rust_bare_type(source, node)
+    if "::" in full:
+        bare = full.rsplit("::", 1)[-1].strip() or full
+        return bare, full if full != bare else None
+    return full, None
+
+
+def _rust_has_self_param(node) -> bool:
+    params = node.child_by_field_name("parameters")
+    if params is None:
+        return False
+    for child in _named(params):
+        if child.type == "self_parameter":
+            return True
+        if child.type == "parameter":
+            pattern = child.child_by_field_name("pattern")
+            if pattern is not None and pattern.type == "self":
+                return True
+    return False
+
+
+def _rust_fn_kind(walk: _Walker, node) -> str:
+    if walk.scope and walk.scope[-1][0] in {"impl", "trait"}:
+        return "method" if _rust_has_self_param(node) else "associated_function"
+    return "function"
+
+
+def _current_impl_meta(walk: _Walker) -> tuple[str | None, str | None, str | None]:
+    if walk.scope and walk.scope[-1][0] == "impl" and walk._impl_meta:
+        return walk._impl_meta[-1]
+    return None, None, None
+
+
 def _handle_rust_fn(walk: _Walker, node) -> bool:
     name_node = node.child_by_field_name("name")
     name = _node_text(walk.source, name_node) if name_node is not None else ""
     params = _params_of(walk.source, node)
     body = node.child_by_field_name("body")
+    kind = _rust_fn_kind(walk, node)
+    impl_trait, impl_trait_path, impl_type_path = _current_impl_meta(walk)
     symbol_id = walk.add_symbol(
         node,
-        kind="function",
+        kind=kind,
         name=name or "<anonymous>",
         params=params,
         signature=_norm(_node_text(walk.source, node).split("{", 1)[0]),
         role="decl_and_def" if body is not None else "declaration",
+        impl_trait=impl_trait,
+        impl_trait_path=impl_trait_path,
+        impl_type_path=impl_type_path,
     )
     if name == "main" and body is not None:
         stem = Path(walk.path).stem
@@ -1686,20 +1770,59 @@ def _handle_rust_fn(walk: _Walker, node) -> bool:
             payload={"stem": stem},
             exec_id=None if stem.lower() in _GENERIC_STEMS else stem,
         )
-    walk.scope.append(("function", name or symbol_id))
+    walk.scope.append((kind, name or symbol_id))
     walk.with_function(symbol_id, body)
     walk.scope.pop()
     return True
 
 
+def _handle_rust_fn_sig(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else ""
+    params = _params_of(walk.source, node)
+    walk.add_symbol(
+        node,
+        kind=_rust_fn_kind(walk, node),
+        name=name or "<anonymous>",
+        params=params,
+        signature=_norm(_node_text(walk.source, node)),
+        role="declaration",
+    )
+    return True
+
+
 def _handle_rust_impl(walk: _Walker, node) -> bool:
     type_node = node.child_by_field_name("type")
-    name = _node_text(walk.source, type_node) if type_node is not None else "<impl>"
+    name, impl_type_path = _rust_impl_name(walk.source, type_node)
+    trait_node = node.child_by_field_name("trait")
+    if trait_node is not None:
+        impl_trait, impl_trait_path = _rust_impl_name(walk.source, trait_node)
+        header = _norm(_node_text(walk.source, node).split("{", 1)[0])
+        walk.add_site(
+            node,
+            site_kind="rust_impl",
+            rule_id="rust.impl_trait",
+            resolution="candidate",
+            expression_text=header,
+            payload={
+                "type": name,
+                "type_path": impl_type_path,
+                "trait": impl_trait,
+                "trait_path": impl_trait_path,
+                "scope": walk.scope_labels(),
+            },
+        )
+    else:
+        impl_trait, impl_trait_path = None, None
     body = node.child_by_field_name("body")
     walk.scope.append(("impl", name))
-    if body is not None:
-        walk.visit(body)
-    walk.scope.pop()
+    walk._impl_meta.append((impl_trait, impl_trait_path, impl_type_path))
+    try:
+        if body is not None:
+            walk.visit(body)
+    finally:
+        walk._impl_meta.pop()
+        walk.scope.pop()
     return True
 
 
@@ -1715,6 +1838,283 @@ def _handle_rust_struct(walk: _Walker, node) -> bool:
         role="decl_and_def",
     )
     return False
+
+
+def _handle_rust_trait(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    walk.add_symbol(
+        node,
+        kind="trait",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node).split("{", 1)[0]),
+        role="decl_and_def",
+    )
+    body = node.child_by_field_name("body")
+    if body is not None:
+        walk.with_scope("trait", name, node, body)
+    return True
+
+
+def _handle_rust_enum(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    walk.add_symbol(
+        node,
+        kind="enum",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node).split("{", 1)[0]),
+        role="decl_and_def",
+    )
+    body = node.child_by_field_name("body")
+    if body is not None:
+        walk.with_scope("enum", name, node, body)
+    return True
+
+
+def _handle_rust_enum_variant(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    walk.add_symbol(
+        node,
+        kind="variant",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node)),
+        role="decl_and_def",
+    )
+    return True
+
+
+def _rust_has_path_attr(source: bytes, node) -> bool:
+    sib = node.prev_sibling
+    while sib is not None and sib.type in {"attribute_item", "line_comment", "block_comment"}:
+        if sib.type == "attribute_item":
+            for child in _named(sib):
+                if child.type == "attribute":
+                    kids = _named(child)
+                    if kids and kids[0].type == "identifier" and _node_text(source, kids[0]) == "path":
+                        return True
+        sib = sib.prev_sibling
+    return False
+
+
+def _handle_rust_mod(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    body = node.child_by_field_name("body")
+    walk.add_symbol(
+        node,
+        kind="module",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node).split("{", 1)[0]),
+        role="decl_and_def" if body is not None else "declaration",
+        path_attr=body is None and _rust_has_path_attr(walk.source, node),
+    )
+    if body is not None:
+        walk.with_scope("module", name, node, body)
+    return True
+
+
+def _handle_rust_type(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    impl_trait, impl_trait_path, impl_type_path = _current_impl_meta(walk)
+    walk.add_symbol(
+        node,
+        kind="type_alias",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node)),
+        role="decl_and_def",
+        impl_trait=impl_trait,
+        impl_trait_path=impl_trait_path,
+        impl_type_path=impl_type_path,
+    )
+    return True
+
+
+def _handle_rust_const(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    value = node.child_by_field_name("value")
+    impl_trait, impl_trait_path, impl_type_path = _current_impl_meta(walk)
+    walk.add_symbol(
+        node,
+        kind="const",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node)),
+        role="decl_and_def" if value is not None else "declaration",
+        impl_trait=impl_trait,
+        impl_trait_path=impl_trait_path,
+        impl_type_path=impl_type_path,
+    )
+    return True
+
+
+def _handle_rust_static(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    walk.add_symbol(
+        node,
+        kind="static",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node)),
+        role="decl_and_def",
+    )
+    return True
+
+
+def _handle_rust_union(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    walk.add_symbol(
+        node,
+        kind="union",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node).split("{", 1)[0]),
+        role="decl_and_def",
+    )
+    return True
+
+
+def _rust_path_segments(source: bytes, node) -> list[str]:
+    if node is None:
+        return []
+    if node.type == "scoped_identifier":
+        path_node = node.child_by_field_name("path")
+        name_node = node.child_by_field_name("name")
+        if path_node is None:
+            head = ["::"] if _node_text(source, node).lstrip().startswith("::") else []
+        else:
+            head = _rust_path_segments(source, path_node)
+        tail = [_node_text(source, name_node)] if name_node is not None else []
+        return head + tail
+    text = _node_text(source, node).strip()
+    return [text] if text else []
+
+
+def _collect_rust_use(
+    source: bytes, node, prefix: list[str]
+) -> list[tuple[list[str], dict | None, bool]]:
+    if node is None:
+        return []
+    kind = node.type
+    if kind == "scoped_identifier":
+        path_node = node.child_by_field_name("path")
+        name_node = node.child_by_field_name("name")
+        if path_node is None:
+            extra = ["::"] if _node_text(source, node).lstrip().startswith("::") else []
+        else:
+            extra = _rust_path_segments(source, path_node)
+        leaf = _node_text(source, name_node).strip() if name_node is not None else ""
+        if not leaf:
+            return []
+        return [(prefix + extra, {"exported": leaf, "local": leaf}, False)]
+    if kind in {"identifier", "crate", "self", "super"}:
+        leaf = _node_text(source, node).strip()
+        if not leaf:
+            return []
+        if leaf == "self":
+            local = (
+                prefix[-1]
+                if prefix and prefix[-1] not in {"::", "crate", "self", "super"}
+                else "self"
+            )
+            return [(list(prefix), {"exported": "self", "local": local}, False)]
+        return [(list(prefix), {"exported": leaf, "local": leaf}, False)]
+    if kind == "use_as_clause":
+        path_node = node.child_by_field_name("path")
+        alias_node = node.child_by_field_name("alias")
+        alias = _node_text(source, alias_node).strip() if alias_node is not None else ""
+        segs = _rust_path_segments(source, path_node)
+        if not segs or not alias:
+            return []
+        if segs == ["self"]:
+            return [(list(prefix), {"exported": "self", "local": alias}, False)]
+        return [(prefix + segs[:-1], {"exported": segs[-1], "local": alias}, False)]
+    if kind == "use_wildcard":
+        kids = _named(node)
+        extra = _rust_path_segments(source, kids[0]) if kids else []
+        return [(prefix + extra, None, True)]
+    if kind == "use_list":
+        out: list[tuple[list[str], dict | None, bool]] = []
+        for child in _named(node):
+            out.extend(_collect_rust_use(source, child, prefix))
+        return out
+    if kind == "scoped_use_list":
+        path_node = node.child_by_field_name("path")
+        list_node = node.child_by_field_name("list")
+        if path_node is not None:
+            extra = _rust_path_segments(source, path_node)
+        else:
+            extra = ["::"] if _node_text(source, node).lstrip().startswith("::") else []
+        return _collect_rust_use(source, list_node, prefix + extra)
+    return []
+
+
+def _handle_rust_use(walk: _Walker, node) -> bool:
+    arg = node.child_by_field_name("argument")
+    if arg is None:
+        return True
+    reexport = any(
+        child.type == "visibility_modifier" and _node_text(walk.source, child).lstrip().startswith("pub")
+        for child in _named(node)
+    )
+    entries = _collect_rust_use(walk.source, arg, [])
+    grouped: dict[tuple[tuple[str, ...], bool], list[dict]] = {}
+    order: list[tuple[tuple[str, ...], bool]] = []
+    for path_segs, item, is_glob in entries:
+        key = (tuple(path_segs), is_glob)
+        if key not in grouped:
+            grouped[key] = []
+            order.append(key)
+        if item is not None:
+            grouped[key].append(item)
+    scope = walk.scope_labels()
+    expr = _node_text(walk.source, node)
+    for key in order:
+        path_tuple, is_glob = key
+        payload: dict = {
+            "lang": "rust",
+            "path": list(path_tuple),
+            "names": grouped[key],
+            "glob": is_glob,
+        }
+        if reexport:
+            payload["reexport"] = True
+        if scope:
+            payload["scope"] = scope
+        walk.add_site(
+            node,
+            site_kind="import",
+            rule_id="bind.import",
+            resolution="unresolved" if path_tuple and path_tuple[0] == "::" else "candidate",
+            expression_text=expr,
+            payload=payload,
+        )
+    return True
+
+
+def _handle_rust_macro(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    header = re.split(r"[\{\(\[]", _node_text(walk.source, node), maxsplit=1)[0]
+    walk.add_symbol(
+        node,
+        kind="macro",
+        name=name,
+        params="",
+        signature=_norm(header),
+        role="decl_and_def",
+    )
+    return True
 
 
 def _handle_if_command(walk: _Walker, node) -> bool:
@@ -1768,8 +2168,19 @@ _HANDLERS = {
     ("tsx", "import_statement"): _handle_import,
     ("*", "call_expression"): _handle_call,
     ("rust", "function_item"): _handle_rust_fn,
+    ("rust", "function_signature_item"): _handle_rust_fn_sig,
     ("rust", "impl_item"): _handle_rust_impl,
     ("rust", "struct_item"): _handle_rust_struct,
+    ("rust", "trait_item"): _handle_rust_trait,
+    ("rust", "enum_item"): _handle_rust_enum,
+    ("rust", "enum_variant"): _handle_rust_enum_variant,
+    ("rust", "mod_item"): _handle_rust_mod,
+    ("rust", "type_item"): _handle_rust_type,
+    ("rust", "const_item"): _handle_rust_const,
+    ("rust", "static_item"): _handle_rust_static,
+    ("rust", "union_item"): _handle_rust_union,
+    ("rust", "macro_definition"): _handle_rust_macro,
+    ("rust", "use_declaration"): _handle_rust_use,
     ("*", "if_statement"): _handle_if_command,
     ("rust", "if_expression"): _handle_if_command,
 }
@@ -1789,6 +2200,11 @@ def _handle_identifier(walk: _Walker, node) -> bool:
     right = parent.child_by_field_name("right") if parent.type == "assignment_expression" else None
     if value == node or right == node:
         interesting = True
+    if not interesting and walk.lang == "rust":
+        if parent.type in {"return_expression", "block"}:
+            interesting = True
+        elif parent.type == "let_declaration" and parent.child_by_field_name("value") == node:
+            interesting = True
     if not interesting:
         return False
     name = _node_text(walk.source, node)
@@ -1807,4 +2223,45 @@ def _handle_identifier(walk: _Walker, node) -> bool:
     return False
 
 
+def _handle_rust_scoped_ref(walk: _Walker, node) -> bool:
+    """Record a Rust scoped path used as a value (e.g. `let cb = Self::f;` or `take(Self::f)`)."""
+    parent = node.parent
+    if parent is None:
+        return False
+    if parent.type in {"call_expression", "generic_function"} and parent.child_by_field_name("function") == node:
+        return False
+    if parent.type in {"scoped_identifier", "use_declaration", "use_as_clause", "use_list", "scoped_use_list", "use_wildcard"}:
+        return False
+    interesting = parent.type in {
+        "arguments",
+        "argument_list",
+        "argument",
+        "return_expression",
+        "block",
+        "expression_statement",
+    }
+    if not interesting and parent.type == "let_declaration" and parent.child_by_field_name("value") == node:
+        interesting = True
+    if not interesting and parent.type == "assignment_expression" and parent.child_by_field_name("right") == node:
+        interesting = True
+    if not interesting:
+        return False
+    name, receiver, qualifier = _callee(walk, node)
+    if not name or not qualifier:
+        return False
+    walk.add_site(
+        node,
+        site_kind="reference",
+        rule_id="bind.qualified",
+        resolution="unresolved",
+        expression_text=_node_text(walk.source, node),
+        payload={"name": name, "receiver": receiver, "qualifier": qualifier},
+        callee_name=name,
+        qualifier=qualifier,
+        arg_count=None,
+    )
+    return True
+
+
 _HANDLERS[("*", "identifier")] = _handle_identifier
+_HANDLERS[("rust", "scoped_identifier")] = _handle_rust_scoped_ref
