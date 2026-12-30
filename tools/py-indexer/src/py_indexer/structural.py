@@ -15,7 +15,7 @@ from py_indexer.store import _meta_get, set_meta
 
 STRUCTURAL_SCHEMA_VERSION = 2
 EXTRACTOR_VERSION = 1
-RULES_VERSION = 7
+RULES_VERSION = 8
 CONST_RESOLVE_VERSION = 1
 
 NODE_CAP = 200_000
@@ -92,6 +92,7 @@ CPP_EXTENSIONS = {
     ".hpp",
     ".hxx",
     ".h",
+    ".inl",
     ".ipp",
     ".tcc",
 }

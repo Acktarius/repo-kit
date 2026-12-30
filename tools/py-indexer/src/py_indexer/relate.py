@@ -11,11 +11,18 @@ from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
 from py_indexer.extract import _join_http_paths
-from py_indexer.structural import ALTERNATIVE_CAP, EVIDENCE_CHARS, EVIDENCE_ITEMS, clip
+from py_indexer.structural import (
+    ALTERNATIVE_CAP,
+    EVIDENCE_CHARS,
+    EVIDENCE_ITEMS,
+    clip,
+    structural_language,
+)
 
 REBUILD_MS = 0
 
 _FUNCTION_KINDS = {"function", "method", "associated_function", "constructor", "operator"}
+_CPP_VALUE_KINDS = _FUNCTION_KINDS | {"variant"}
 _RUST_TYPE_KINDS = {"struct", "enum", "union"}
 _RUST_CALL_KINDS = _FUNCTION_KINDS | {"variant"}
 _RUST_VALUE_KINDS = _FUNCTION_KINDS | {"variant", "const", "static"}
@@ -160,6 +167,13 @@ def rebuild_relationships(conn, checkout: Path | None = None) -> dict:
         roles[row["symbol_id"]].add(row["role"])
         occ_ranges[row["symbol_id"]].append((int(row["start_byte"]), int(row["end_byte"])))
     by_id = {row["symbol_id"]: row for row in symbols}
+    cpp_usings = _build_cpp_using_index(sites)
+    via_using_ids, ambiguous_owners, canonicalized_any = _canonicalize_cpp_out_of_line(
+        conn, symbols, roles, cpp_usings
+    )
+    if canonicalized_any:
+        _bind_handler_pointers(conn)
+    include_rels = _resolve_cpp_includes(conn, sites)
     rust = _build_rust_index(conn, symbols, sites, roles, occ_ranges, checkout=checkout)
     axum_rels: list[dict] = []
     if rust is not None:
@@ -167,9 +181,18 @@ def rebuild_relationships(conn, checkout: Path | None = None) -> dict:
         axum_rels = _resolve_axum_routes(conn, symbols, sites, by_id, roles, rust)
     conn.execute("DELETE FROM relationships")
     rows = []
-    rows.extend(_bind_sites(symbols, sites, by_id, roles, rust=rust))
+    rows.extend(include_rels)
+    rows.extend(_bind_sites(symbols, sites, by_id, roles, rust=rust, cpp_usings=cpp_usings))
     rows.extend(axum_rels)
-    rows.extend(_pair_declarations(symbols, roles))
+    rows.extend(
+        _pair_declarations(
+            symbols,
+            roles,
+            via_using_ids=via_using_ids,
+            ambiguous_owners=ambiguous_owners,
+        )
+    )
+    rows.extend(_resolve_cpp_inheritance_and_overrides(conn, symbols, sites, roles, occ_ranges, cpp_usings))
     if rust is not None:
         rows.extend(rust.build_trait_relationships())
     for row in rows:
@@ -198,13 +221,15 @@ def rebuild_relationships(conn, checkout: Path | None = None) -> dict:
     return {"relationships": len(rows), "relationship_rebuild_ms": REBUILD_MS}
 
 
-def _bind_sites(symbols, sites, by_id, roles, rust=None) -> list[dict]:
+def _bind_sites(symbols, sites, by_id, roles, rust=None, cpp_usings=None) -> list[dict]:
     out = []
     imports = [site for site in sites if site["site_kind"] == "import"]
     for site in sites:
         if site["site_kind"] not in {"call", "reference"}:
             if site["site_kind"] == "http_route" and site["rule_id"] not in {"http.cpp.table", "http.rust.axum"}:
-                out.extend(_handler_binding(site, symbols, sites, by_id, imports, roles, rust=rust))
+                out.extend(
+                    _handler_binding(site, symbols, sites, by_id, imports, roles, rust=rust, cpp_usings=cpp_usings)
+                )
             continue
         payload = _load(site["payload_json"])
         if payload.get("unavailable"):
@@ -230,6 +255,7 @@ def _bind_sites(symbols, sites, by_id, roles, rust=None) -> list[dict]:
             by_id,
             roles,
             rust=rust,
+            cpp_usings=cpp_usings,
         )
         kind = "reference" if site["site_kind"] == "reference" else "call"
         if not targets:
@@ -256,14 +282,14 @@ def _bind_sites(symbols, sites, by_id, roles, rust=None) -> list[dict]:
                     source_site_id=site["site_id"],
                     source_symbol_id=site["enclosing_symbol_id"],
                     target_symbol_id=target["symbol_id"],
-                    target_key=target["qualified_name"],
+                    target_key=_canonical_qualified(target),
                     evidence=[site["expression_text"], target["signature"] or target["name"]],
                 )
             )
     return out
 
 
-def _handler_binding(site, symbols, sites, by_id, imports, roles, rust=None) -> list[dict]:
+def _handler_binding(site, symbols, sites, by_id, imports, roles, rust=None, cpp_usings=None) -> list[dict]:
     payload = _load(site["payload_json"])
     if payload.get("unavailable"):
         return []
@@ -279,6 +305,7 @@ def _handler_binding(site, symbols, sites, by_id, imports, roles, rust=None) -> 
         by_id,
         roles,
         rust=rust,
+        cpp_usings=cpp_usings,
     )
     if status != "resolved" or len(targets) != 1:
         return []
@@ -291,13 +318,13 @@ def _handler_binding(site, symbols, sites, by_id, imports, roles, rust=None) -> 
             source_site_id=site["site_id"],
             source_symbol_id=site["enclosing_symbol_id"],
             target_symbol_id=targets[0]["symbol_id"],
-            target_key=targets[0]["qualified_name"],
+            target_key=_canonical_qualified(targets[0]),
             evidence=[site["expression_text"], targets[0]["name"]],
         )
     ]
 
 
-def _resolve_name(name, payload, site, symbols, imports, by_id, roles, rust=None):
+def _resolve_name(name, payload, site, symbols, imports, by_id, roles, rust=None, cpp_usings=None):
     if not name or name.startswith("<anonymous"):
         return "unresolved", "lang.call", [], "callee is not a named binding"
     qualifier = payload.get("qualifier") or ""
@@ -305,16 +332,60 @@ def _resolve_name(name, payload, site, symbols, imports, by_id, roles, rust=None
     arg_count = payload.get("args")
     if rust is not None and site["path"].lower().endswith(".rs"):
         return rust.resolve_call(name, qualifier, receiver, arg_count, site, symbols, by_id, roles)
+    is_cpp = structural_language(site["path"]) == "cpp"
+    is_ref = site["site_kind"] == "reference"
+    target_kinds = _CPP_VALUE_KINDS if (is_cpp and is_ref) else _FUNCTION_KINDS
+    eff_args = None if is_ref else arg_count
     if qualifier:
         scope = _call_scope(site, by_id)
         if scope is None:
             return "unresolved", "bind.qualified", [], "caller scope is not available"
-        return _qualified(name, qualifier, arg_count, symbols, scope, roles)
+        res = _qualified(name, qualifier, eff_args, symbols, scope, roles, kinds=target_kinds)
+        if res[0] != "unresolved":
+            return res
+        if is_cpp and res[3] == "qualifier is not in the caller scope" and cpp_usings:
+            via_using = _cpp_using_lookup(
+                name,
+                qualifier,
+                eff_args,
+                site,
+                symbols,
+                scope,
+                roles,
+                cpp_usings,
+                target_kinds,
+                is_ref,
+            )
+            if via_using is not None:
+                return via_using
+        return res
     if receiver and receiver not in {"this", "self"}:
         return "unresolved", "lang.call", [], "receiver type is not known from syntax"
-    scoped = _scope_lookup(name, site, symbols, by_id)
+    scoped = _scope_lookup(name, site, symbols, by_id, is_cpp=is_cpp, is_ref=is_ref)
     if scoped:
-        return _finish_hits(scoped, arg_count, "bind.scope", "enclosing scope binding")
+        hits = _collapse_same_signature(scoped, roles) if is_cpp else scoped
+        return _finish_hits(hits, eff_args, "bind.scope", "enclosing scope binding")
+    if is_cpp:
+        if cpp_usings:
+            scope = _call_scope(site, by_id)
+            if scope is not None:
+                via_using = _cpp_using_lookup(
+                    name,
+                    "",
+                    eff_args,
+                    site,
+                    symbols,
+                    scope,
+                    roles,
+                    cpp_usings,
+                    target_kinds,
+                    is_ref,
+                )
+                if via_using is not None:
+                    return via_using
+        if is_ref:
+            return "unresolved", "lang.ref", [], "bare identifier has no scope or using binding"
+        return _checkout_name(name, symbols)
     imported = _import_lookup(name, site, symbols, imports)
     if imported is not None:
         return imported
@@ -340,6 +411,9 @@ def _scope_frame(raw) -> list | None:
     if isinstance(value, dict):
         if value.get("unavailable"):
             return None
+        canonical = value.get("canonical_scope")
+        if isinstance(canonical, list):
+            return list(canonical)
         scope = value.get("scope")
         return list(scope) if isinstance(scope, list) else None
     if isinstance(value, list):
@@ -366,17 +440,17 @@ def _plain_component(part: str) -> bool:
 def _component_exists(symbols, prefix: list[str], anchor: str) -> bool:
     head = prefix + [anchor]
     for row in symbols:
-        if row["qualified_name"].split("::")[: len(head)] == head:
+        if _canonical_qualified(row).split("::")[: len(head)] == head:
             return True
     return False
 
 
-def _exact_qualified(symbols, components: list[str]) -> list:
+def _exact_qualified(symbols, components: list[str], kinds: set[str] = _FUNCTION_KINDS) -> list:
     want = "::".join(components)
     return [
         row
         for row in symbols
-        if row["qualified_name"] == want and row["kind"] in _FUNCTION_KINDS and row["name"] == components[-1]
+        if _canonical_qualified(row) == want and row["kind"] in kinds and row["name"] == components[-1]
     ]
 
 
@@ -384,7 +458,7 @@ def _collapse_same_signature(hits, roles) -> list:
     """Prefer one definition when a declaration and definition share a signature."""
     groups: dict[tuple, list] = defaultdict(list)
     for row in hits:
-        groups[(row["qualified_name"], _stored_param_key(row["scope_json"]) or row["params"])].append(row)
+        groups[(_canonical_qualified(row), _stored_param_key(row["scope_json"]) or row["params"])].append(row)
     chosen = []
     for group in groups.values():
         definitions = [
@@ -401,7 +475,7 @@ def _collapse_same_signature(hits, roles) -> list:
     return chosen
 
 
-def _qualified(name, qualifier, arg_count, symbols, scope_labels, roles):
+def _qualified(name, qualifier, arg_count, symbols, scope_labels, roles, kinds: set[str] = _FUNCTION_KINDS):
     """Bind a qualified call from the caller's lexical scope.
 
     Components match exactly. A relative qualifier stops at the first scope
@@ -417,7 +491,7 @@ def _qualified(name, qualifier, arg_count, symbols, scope_labels, roles):
         return "unresolved", "bind.qualified", [], "qualifier is not a supported lexical path"
     frames = _scope_names(scope_labels)
     if absolute:
-        hits = _exact_qualified(symbols, parts + [name])
+        hits = _exact_qualified(symbols, parts + [name], kinds=kinds)
         if not hits:
             return "unresolved", "bind.qualified", [], "absolute qualifier has no symbol"
         return _finish_hits(
@@ -430,7 +504,7 @@ def _qualified(name, qualifier, arg_count, symbols, scope_labels, roles):
         prefix = frames[:length]
         if not _component_exists(symbols, prefix, parts[0]):
             continue
-        hits = _exact_qualified(symbols, prefix + parts + [name])
+        hits = _exact_qualified(symbols, prefix + parts + [name], kinds=kinds)
         if not hits:
             return (
                 "unresolved",
@@ -447,24 +521,74 @@ def _qualified(name, qualifier, arg_count, symbols, scope_labels, roles):
     return "unresolved", "bind.qualified", [], "qualifier is not in the caller scope"
 
 
-def _scope_lookup(name, site, symbols, by_id) -> list[dict]:
+def _scope_lookup(name, site, symbols, by_id, *, is_cpp: bool = False, is_ref: bool = False) -> list[dict]:
     enclosing_id = site.get("enclosing_symbol_id")
     chain: list[str] = []
     if enclosing_id and enclosing_id in by_id:
         sym = by_id[enclosing_id]
-        chain = _stored_scope(sym["scope_json"]) + [f"{sym['kind']}:{sym['name']}"]
+        chain = _effective_scope(sym) + [f"{sym['kind']}:{sym['name']}"]
     for length in range(len(chain), -1, -1):
         prefix = tuple(chain[:length])
-        hits = [
-            row
-            for row in symbols
-            if row["path"] == site["path"]
-            and row["name"] == name
-            and tuple(_stored_scope(row["scope_json"])) == prefix
-            and row["kind"] in _FUNCTION_KINDS | {"class", "struct"}
-        ]
+        hits = []
+        for row in symbols:
+            if row["path"] != site["path"] or row["name"] != name:
+                continue
+            row_scope = _effective_scope(row)
+            if row["kind"] in _FUNCTION_KINDS | {"class", "struct"} and tuple(row_scope) == prefix:
+                hits.append(row)
+            elif (
+                is_cpp
+                and is_ref
+                and row["kind"] == "variant"
+                and not _stored_enum_scoped(row["scope_json"])
+                and row_scope
+                and _label_kind(row_scope[-1]) == "enum"
+                and tuple(row_scope[:-1]) == prefix
+            ):
+                hits.append(row)
         if hits:
             return hits
+    if is_cpp and not is_ref:
+        for length in range(len(chain), 0, -1):
+            prefix = chain[:length]
+            if _label_kind(prefix[-1]) not in {"class", "struct"}:
+                continue
+            prefix_names = _scope_names(prefix)
+            file_local = _anonymous_scope(prefix)
+            hits = []
+            for row in symbols:
+                if row["language"] != "cpp" or row["name"] != name:
+                    continue
+                if row["kind"] not in _FUNCTION_KINDS:
+                    continue
+                row_scope = _effective_scope(row)
+                if not row_scope or _label_kind(row_scope[-1]) not in {"class", "struct"}:
+                    continue
+                if (file_local or _anonymous_scope(row_scope)) and row["path"] != site["path"]:
+                    continue
+                if _scope_names(row_scope) == prefix_names:
+                    hits.append(row)
+            if hits:
+                return hits
+    if is_cpp and is_ref:
+        ns_chain = [lbl for lbl in chain if _label_kind(lbl) in {"namespace", "class", "struct"}]
+        for length in range(len(ns_chain), -1, -1):
+            prefix = tuple(ns_chain[:length])
+            hits = []
+            for row in symbols:
+                if row["language"] != "cpp" or row["kind"] != "variant" or row["name"] != name:
+                    continue
+                if _stored_enum_scoped(row["scope_json"]):
+                    continue
+                row_scope = _stored_scope(row["scope_json"])
+                if not row_scope or _label_kind(row_scope[-1]) != "enum":
+                    continue
+                if _anonymous_scope(row_scope) and row["path"] != site["path"]:
+                    continue
+                if tuple(row_scope[:-1]) == prefix:
+                    hits.append(row)
+            if hits:
+                return hits
     return []
 
 
@@ -524,29 +648,46 @@ def _finish_hits(hits, arg_count, rule, reason):
     return "ambiguous", rule, hits, "several symbols match this static rule"
 
 
-def _pair_declarations(symbols, roles) -> list[dict]:
+def _pair_declarations(
+    symbols,
+    roles,
+    *,
+    via_using_ids: set[str] | None = None,
+    ambiguous_owners: dict[str, list[dict]] | None = None,
+) -> list[dict]:
+    via_using = via_using_ids or set()
+    ambiguous = ambiguous_owners or {}
     groups: dict[tuple, list] = defaultdict(list)
+    by_id = {row["symbol_id"]: row for row in symbols}
     for row in symbols:
         if row["language"] != "cpp" or row["kind"] not in _FUNCTION_KINDS:
+            continue
+        if row["symbol_id"] in ambiguous:
             continue
         key = _stored_param_key(row["scope_json"])
         if not key:
             continue
-        groups[(row["qualified_name"], key)].append(row)
+        spec = _stored_specialization(row["scope_json"]) or ""
+        groups[(_canonical_qualified(row), key, spec)].append(row)
     out = []
     for group in groups.values():
         decls = [row for row in group if "declaration" in roles.get(row["symbol_id"], set())]
         defs = [row for row in group if "definition" in roles.get(row["symbol_id"], set())]
         if len(decls) == 1 and len(defs) == 1 and decls[0]["symbol_id"] != defs[0]["symbol_id"]:
+            reason = (
+                "out-of-line definition via using-directive"
+                if defs[0]["symbol_id"] in via_using
+                else "same qualified source signature; declaration and definition stay distinct"
+            )
             out.append(
                 _rel(
                     kind="cpp_decl_def",
                     status="candidate",
                     rule_id="cpp.decl_def",
-                    reason="same qualified source signature; declaration and definition stay distinct",
+                    reason=reason,
                     source_symbol_id=decls[0]["symbol_id"],
                     target_symbol_id=defs[0]["symbol_id"],
-                    target_key=defs[0]["qualified_name"],
+                    target_key=_canonical_qualified(defs[0]),
                     evidence=[decls[0]["signature"], defs[0]["signature"]],
                 )
             )
@@ -561,10 +702,43 @@ def _pair_declarations(symbols, roles) -> list[dict]:
                             reason="more than one declaration or definition shares this signature",
                             source_symbol_id=decl["symbol_id"],
                             target_symbol_id=definition["symbol_id"],
-                            target_key=definition["qualified_name"],
+                            target_key=_canonical_qualified(definition),
                             evidence=[decl["signature"], definition["signature"]],
                         )
                     )
+    for def_id, cand_classes in ambiguous.items():
+        definition = by_id.get(def_id)
+        if definition is None:
+            continue
+        def_key = _stored_param_key(definition["scope_json"])
+        if not def_key:
+            continue
+        def_spec = _stored_specialization(definition["scope_json"]) or ""
+        matching_decls: list[dict] = []
+        seen_decls: set[str] = set()
+        for cls in cand_classes:
+            want_q = f"{cls['qualified_name']}::{definition['name']}"
+            for cand in groups.get((want_q, def_key, def_spec), []):
+                if (
+                    "declaration" in roles.get(cand["symbol_id"], set())
+                    and cand["symbol_id"] not in seen_decls
+                ):
+                    seen_decls.add(cand["symbol_id"])
+                    matching_decls.append(cand)
+        matching_decls.sort(key=lambda r: (r["qualified_name"], r["path"], r["symbol_id"]))
+        for decl in matching_decls[:ALTERNATIVE_CAP]:
+            out.append(
+                _rel(
+                    kind="cpp_decl_def",
+                    status="ambiguous",
+                    rule_id="cpp.decl_def",
+                    reason="more than one class matches out-of-line owner via using-directive",
+                    source_symbol_id=decl["symbol_id"],
+                    target_symbol_id=definition["symbol_id"],
+                    target_key=decl["qualified_name"],
+                    evidence=[decl["signature"], definition["signature"]],
+                )
+            )
     return out
 
 
@@ -679,6 +853,15 @@ _PAYLOAD_KEEP = (
     "target_callee",
     "target_qualifier",
     "target_receiver",
+    "spec",
+    "system",
+    "namespace",
+    "name",
+    "base",
+    "absolute",
+    "access",
+    "virtual",
+    "derived_id",
 )
 
 
@@ -845,6 +1028,16 @@ def _scope_json(symbol) -> str:
         extra["impl_type_path"] = symbol.impl_type_path
     if getattr(symbol, "path_attr", False):
         extra["path_attr"] = True
+    if getattr(symbol, "enum_scoped", None) is not None:
+        extra["enum_scoped"] = bool(symbol.enum_scoped)
+    if getattr(symbol, "specialization", None):
+        extra["specialization"] = symbol.specialization
+    if getattr(symbol, "is_virtual", False):
+        extra["virtual"] = True
+    if getattr(symbol, "is_override", False):
+        extra["override"] = True
+    if getattr(symbol, "out_of_line", False):
+        extra["out_of_line"] = True
     if extra:
         return json.dumps({"scope": symbol.scope, **extra}, ensure_ascii=True)
     return json.dumps(symbol.scope, ensure_ascii=True)
@@ -874,6 +1067,14 @@ def _stored_scope_field(raw, key: str) -> str | None:
     return None
 
 
+def _stored_scope_bool(raw, key: str) -> bool:
+    try:
+        value = json.loads(raw or "[]")
+    except json.JSONDecodeError:
+        return False
+    return isinstance(value, dict) and bool(value.get(key))
+
+
 def _stored_param_key(raw) -> str | None:
     return _stored_scope_field(raw, "param_key")
 
@@ -891,11 +1092,58 @@ def _stored_impl_type_path(raw) -> str | None:
 
 
 def _stored_path_attr(raw) -> bool:
+    return _stored_scope_bool(raw, "path_attr")
+
+
+def _stored_enum_scoped(raw) -> bool:
+    return _stored_scope_bool(raw, "enum_scoped")
+
+
+def _stored_specialization(raw) -> str | None:
+    return _stored_scope_field(raw, "specialization")
+
+
+def _stored_is_virtual(raw) -> bool:
+    return _stored_scope_bool(raw, "virtual")
+
+
+def _stored_is_override(raw) -> bool:
+    return _stored_scope_bool(raw, "override")
+
+
+def _stored_out_of_line(raw) -> bool:
+    return _stored_scope_bool(raw, "out_of_line")
+
+
+def _stored_canonical_owner(raw) -> str | None:
+    return _stored_scope_field(raw, "canonical_owner")
+
+
+def _stored_canonical_qualified(raw) -> str | None:
+    return _stored_scope_field(raw, "canonical_qualified")
+
+
+def _stored_canonical_scope(raw) -> list[str] | None:
     try:
         value = json.loads(raw or "[]")
     except json.JSONDecodeError:
-        return False
-    return isinstance(value, dict) and bool(value.get("path_attr"))
+        return None
+    if isinstance(value, dict):
+        scope = value.get("canonical_scope")
+        if isinstance(scope, list):
+            return list(scope)
+    return None
+
+
+def _canonical_qualified(row: dict) -> str:
+    return _stored_canonical_qualified(row.get("scope_json")) or row["qualified_name"]
+
+
+def _effective_scope(row: dict) -> list[str]:
+    canonical = _stored_canonical_scope(row.get("scope_json"))
+    if canonical is not None:
+        return canonical
+    return _stored_scope(row.get("scope_json"))
 
 
 def _bind_handler_pointers(conn) -> None:
@@ -1041,7 +1289,7 @@ def _class_members(class_symbol, member_name, symbols, path) -> list[dict]:
     for row in symbols:
         if row["kind"] not in _FUNCTION_KINDS or row["name"] != member_name:
             continue
-        scope = _stored_scope(row["scope_json"])
+        scope = _effective_scope(row)
         if not scope or _label_kind(scope[-1]) not in {"class", "struct"}:
             continue
         if [_label_name(label) for label in scope] != expected:
@@ -2415,4 +2663,717 @@ def _resolve_axum_routes(conn, symbols, sites, by_id, roles, rust: _RustIndex) -
         )
 
     return handler_rels
+
+
+def _resolve_cpp_includes(conn, sites) -> list[dict]:
+    """Resolve C++ ``#include`` sites to indexed files (relative -> suffix -> extern)."""
+    include_sites = [site for site in sites if site["site_kind"] == "include"]
+    if not include_sites:
+        return []
+    indexed_files = sorted(row["path"] for row in conn.execute("SELECT path FROM files"))
+    indexed_set = set(indexed_files)
+    out: list[dict] = []
+    for site in include_sites:
+        payload = _load(site["payload_json"])
+        if payload.get("unavailable"):
+            continue
+        spec = str(payload.get("spec") or "").strip().replace("\\", "/")
+        system = bool(payload.get("system"))
+        status = "unresolved"
+        rule = "cpp.include.extern"
+        reason = "header is not an indexed file"
+        targets: list[str] = []
+        if spec:
+            if not system:
+                rel = _strict_relative(site["path"], spec)
+                if rel and rel in indexed_set:
+                    status = "resolved"
+                    rule = "cpp.include.relative"
+                    reason = "quoted include matches relative indexed file"
+                    targets = [rel]
+            if not targets:
+                clean = spec
+                while clean.startswith("./"):
+                    clean = clean[2:]
+                suffix = "/" + clean
+                matches = [p for p in indexed_files if p == clean or p.endswith(suffix)]
+                if len(matches) == 1:
+                    status = "candidate"
+                    rule = "cpp.include.suffix"
+                    reason = "unique indexed path suffix match"
+                    targets = matches
+                elif len(matches) > 1:
+                    status = "ambiguous"
+                    rule = "cpp.include.suffix"
+                    reason = "several indexed files share this include suffix"
+                    if len(matches) > ALTERNATIVE_CAP:
+                        reason += "; alternatives truncated"
+                    targets = matches[:ALTERNATIVE_CAP]
+        site["resolution"] = status
+        site["rule_id"] = rule
+        conn.execute(
+            "UPDATE sites SET resolution = ?, rule_id = ? WHERE site_id = ?",
+            (status, rule, site["site_id"]),
+        )
+        if not targets:
+            out.append(
+                _rel(
+                    kind="cpp_include",
+                    status="unresolved",
+                    rule_id=rule,
+                    reason=reason,
+                    source_site_id=site["site_id"],
+                    source_symbol_id=None,
+                    target_symbol_id=None,
+                    target_key=spec,
+                    evidence=[site["expression_text"]],
+                )
+            )
+        else:
+            for target_path in targets:
+                out.append(
+                    _rel(
+                        kind="cpp_include",
+                        status=status,
+                        rule_id=rule,
+                        reason=reason,
+                        source_site_id=site["site_id"],
+                        source_symbol_id=None,
+                        target_symbol_id=None,
+                        target_key=target_path,
+                        evidence=[site["expression_text"], target_path],
+                    )
+                )
+    return out
+
+
+def _build_cpp_using_index(sites) -> dict[str, list[dict]]:
+    """Index C++ ``using namespace`` directives and ``using ns::name`` declarations per file.
+
+    Directives apply to their own file only (no transitive ``#include`` propagation).
+    """
+    by_path: dict[str, list[dict]] = defaultdict(list)
+    for site in sites:
+        if site["site_kind"] != "import":
+            continue
+        payload = _load(site["payload_json"])
+        if payload.get("lang") != "cpp":
+            continue
+        ns = str(payload.get("namespace") or "").strip()
+        if not ns:
+            continue
+        name = payload.get("name")
+        by_path[site["path"]].append(
+            {
+                "path": site["path"],
+                "namespace": ns,
+                "name": str(name) if isinstance(name, str) and name else None,
+                "scope": [str(item) for item in (payload.get("scope") or [])],
+                "enclosing_symbol_id": site.get("enclosing_symbol_id"),
+            }
+        )
+    return by_path
+
+
+def _visible_cpp_usings(
+    cpp_usings: dict[str, list[dict]],
+    path: str,
+    scope_labels: list[str],
+    enclosing_symbol_id: str | None,
+) -> list[dict]:
+    visible: list[dict] = []
+    for entry in cpp_usings.get(path, []):
+        enc = entry["enclosing_symbol_id"]
+        if enc is not None:
+            if enc == enclosing_symbol_id:
+                visible.append(entry)
+            continue
+        entry_scope = entry["scope"]
+        if len(entry_scope) <= len(scope_labels) and scope_labels[: len(entry_scope)] == entry_scope:
+            visible.append(entry)
+    visible.sort(
+        key=lambda item: (item["enclosing_symbol_id"] is not None, len(item["scope"])),
+        reverse=True,
+    )
+    return visible
+
+
+def _resolve_cpp_namespace_parts(ns_raw: str, directive_scope: list[str], symbols) -> list[str]:
+    if ns_raw == "::":
+        return []
+    absolute = ns_raw.startswith("::")
+    parts = [part for part in ns_raw.split("::") if part]
+    if not parts:
+        return []
+    if absolute:
+        return parts
+    frames = _scope_names(directive_scope)
+    for length in range(len(frames), -1, -1):
+        prefix = frames[:length]
+        if _component_exists(symbols, prefix, parts[0]):
+            return prefix + parts
+    return parts
+
+
+def _cpp_unscoped_variants_in(symbols, ns_parts: list[str], name: str, path: str) -> list[dict]:
+    found: list[dict] = []
+    for row in symbols:
+        if row["language"] != "cpp" or row["kind"] != "variant" or row["name"] != name:
+            continue
+        if _stored_enum_scoped(row["scope_json"]):
+            continue
+        row_scope = _stored_scope(row["scope_json"])
+        if not row_scope or _label_kind(row_scope[-1]) != "enum":
+            continue
+        if _anonymous_scope(row_scope) and row["path"] != path:
+            continue
+        if _scope_names(row_scope[:-1]) == ns_parts:
+            found.append(row)
+    return found
+
+
+def _finish_cpp_using_hits(hits: list[dict], arg_count, reason: str):
+    if len(hits) == 1:
+        return "resolved", "bind.cpp.using", hits, reason
+    if arg_count is not None:
+        qnames = {_canonical_qualified(row) for row in hits}
+        if len(qnames) == 1:
+            arity_hits = [
+                row
+                for row in hits
+                if _arity(row["params"]) == arg_count and not _variadic(row["params"])
+            ]
+            if len(arity_hits) == 1:
+                return "resolved", "bind.cpp.using", arity_hits, reason
+            if len(arity_hits) > 1:
+                return "ambiguous", "bind.cpp.using", arity_hits, "several overloads match " + reason
+    return "ambiguous", "bind.cpp.using", hits, "several symbols match " + reason
+
+
+def _cpp_using_lookup(
+    name: str,
+    qualifier: str,
+    arg_count,
+    site: dict,
+    symbols: list[dict],
+    scope_labels: list[str],
+    roles,
+    cpp_usings: dict[str, list[dict]],
+    kinds: set[str],
+    is_ref: bool,
+):
+    visible = _visible_cpp_usings(cpp_usings, site["path"], scope_labels, site.get("enclosing_symbol_id"))
+    if not visible:
+        return None
+    if qualifier:
+        q_text = str(qualifier).strip()
+        if q_text.startswith("::"):
+            return None
+        q_parts = [part for part in q_text.split("::") if part]
+        if not q_parts or any(not _plain_component(part) for part in q_parts) or not _plain_component(name):
+            return None
+    else:
+        if not _plain_component(name):
+            return None
+        q_parts = []
+
+    first = q_parts[0] if q_parts else name
+    tail = q_parts[1:] + [name] if q_parts else []
+
+    # 1. Exact `using ns::name;` declarations.
+    decl_hits: list[dict] = []
+    seen_ids: set[str] = set()
+    for entry in visible:
+        if entry["name"] is None or entry["name"] != first:
+            continue
+        ns_parts = _resolve_cpp_namespace_parts(entry["namespace"], entry["scope"], symbols)
+        full = ns_parts + [entry["name"]] + tail
+        found = _exact_qualified(symbols, full, kinds=kinds)
+        if not found and is_ref and not tail:
+            found = _cpp_unscoped_variants_in(symbols, ns_parts, entry["name"], site["path"])
+        for row in found:
+            if row["symbol_id"] not in seen_ids:
+                seen_ids.add(row["symbol_id"])
+                decl_hits.append(row)
+    if decl_hits:
+        return _finish_cpp_using_hits(
+            _collapse_same_signature(decl_hits, roles),
+            arg_count,
+            "cpp using declaration",
+        )
+
+    # 2. `using namespace ns;` directives visible in this file+scope.
+    dir_hits: list[dict] = []
+    seen_ids = set()
+    for entry in visible:
+        if entry["name"] is not None:
+            continue
+        ns_parts = _resolve_cpp_namespace_parts(entry["namespace"], entry["scope"], symbols)
+        full = ns_parts + q_parts + [name]
+        found = _exact_qualified(symbols, full, kinds=kinds)
+        if is_ref and not q_parts:
+            found = found + _cpp_unscoped_variants_in(symbols, ns_parts, name, site["path"])
+        for row in found:
+            if row["symbol_id"] not in seen_ids:
+                seen_ids.add(row["symbol_id"])
+                dir_hits.append(row)
+    if dir_hits:
+        return _finish_cpp_using_hits(
+            _collapse_same_signature(dir_hits, roles),
+            arg_count,
+            "cpp using-directive",
+        )
+    return None
+
+
+def _classes_named_filtered(symbols, name: str, scope: list[str], path: str, limited: bool, roles) -> list[dict]:
+    found = _classes_named(symbols, name, scope, path, limited)
+    if len(found) <= 1:
+        return found
+    primary = [row for row in found if not _stored_specialization(row["scope_json"])]
+    if primary:
+        found = primary
+    if len(found) <= 1:
+        return found
+    defs = [
+        row
+        for row in found
+        if roles.get(row["symbol_id"], set()) & {"definition", "decl_and_def"}
+    ]
+    return defs or found
+
+
+def _resolve_class_from(parts: list[str], start: list[str], symbols, path: str, roles) -> tuple[str, list[dict]]:
+    current = list(start)
+    for index, component in enumerate(parts):
+        limited = _anonymous_scope(current)
+        classes = _classes_named_filtered(symbols, component, current, path, limited, roles)
+        namespace = _namespace_exists(symbols, current, component, path, limited)
+        if classes and namespace:
+            return "ambiguous", classes
+        if len(classes) > 1:
+            return "ambiguous", classes
+        if len(classes) == 1:
+            current = _stored_scope(classes[0]["scope_json"]) + [
+                f"{classes[0]['kind']}:{classes[0]['name']}"
+            ]
+            if index == len(parts) - 1:
+                return "class", [classes[0]]
+            continue
+        if namespace:
+            current = current + [f"namespace:{component}"]
+            continue
+        return ("missing" if index == 0 else "unresolved"), []
+    return "unresolved", []
+
+
+def _resolve_cpp_class_target(
+    base_raw: str,
+    scope_labels: list[str],
+    absolute: bool,
+    path: str,
+    enclosing_id: str | None,
+    symbols: list[dict],
+    roles,
+    cpp_usings: dict[str, list[dict]],
+) -> tuple[str, list[dict]]:
+    clean = str(base_raw or "").strip()
+    if clean.startswith("::"):
+        absolute = True
+        clean = clean[2:]
+    parts = [part for part in clean.split("::") if part]
+    if not parts or any(not _plain_component(part) for part in parts):
+        return "unresolved", []
+
+    if absolute:
+        starts = [[]]
+    else:
+        frame = list(scope_labels)
+        starts = []
+        while True:
+            starts.append(list(frame))
+            if not frame:
+                break
+            frame.pop()
+
+    for start in starts:
+        st, hits = _resolve_class_from(parts, start, symbols, path, roles)
+        if st == "missing":
+            continue
+        return st, hits
+
+    if not absolute and cpp_usings:
+        visible = _visible_cpp_usings(cpp_usings, path, scope_labels, enclosing_id)
+        # 1. Explicit `using ns::Base;`
+        decl_hits: list[dict] = []
+        seen_ids: set[str] = set()
+        for entry in visible:
+            if entry["name"] is None or entry["name"] != parts[0]:
+                continue
+            ns_parts = _resolve_cpp_namespace_parts(entry["namespace"], entry["scope"], symbols)
+            st, found = _resolve_class_from(ns_parts + parts, [], symbols, path, roles)
+            if st in {"class", "ambiguous"}:
+                for row in found:
+                    if row["symbol_id"] not in seen_ids:
+                        seen_ids.add(row["symbol_id"])
+                        decl_hits.append(row)
+        if len(decl_hits) == 1:
+            return "class", decl_hits
+        if len(decl_hits) > 1:
+            return "ambiguous", decl_hits
+
+        # 2. `using namespace ns;`
+        dir_hits: list[dict] = []
+        seen_ids = set()
+        for entry in visible:
+            if entry["name"] is not None:
+                continue
+            ns_parts = _resolve_cpp_namespace_parts(entry["namespace"], entry["scope"], symbols)
+            st, found = _resolve_class_from(ns_parts + parts, [], symbols, path, roles)
+            if st in {"class", "ambiguous"}:
+                for row in found:
+                    if row["symbol_id"] not in seen_ids:
+                        seen_ids.add(row["symbol_id"])
+                        dir_hits.append(row)
+        if len(dir_hits) == 1:
+            return "class", dir_hits
+        if len(dir_hits) > 1:
+            return "ambiguous", dir_hits
+
+    return "unresolved", []
+
+
+def _strip_cpp_canonical_fields(conn, symbols: list[dict]) -> None:
+    """Remove previously stored canonical owner fields so rebuilds stay idempotent."""
+    for row in symbols:
+        if row["language"] != "cpp":
+            continue
+        raw = row.get("scope_json") or "[]"
+        if (
+            "canonical_owner" not in raw
+            and "canonical_qualified" not in raw
+            and "canonical_scope" not in raw
+        ):
+            continue
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(value, dict):
+            continue
+        changed = False
+        for key in ("canonical_owner", "canonical_qualified", "canonical_scope"):
+            if key in value:
+                value.pop(key, None)
+                changed = True
+        if not changed:
+            continue
+        new_raw = json.dumps(value, ensure_ascii=True)
+        row["scope_json"] = new_raw
+        conn.execute(
+            "UPDATE symbols SET scope_json = ? WHERE symbol_id = ?",
+            (new_raw, row["symbol_id"]),
+        )
+
+
+def _canonicalize_cpp_out_of_line(
+    conn,
+    symbols: list[dict],
+    roles,
+    cpp_usings: dict[str, list[dict]],
+) -> tuple[set[str], dict[str, list[dict]], bool]:
+    """Resolve out-of-line C++ method owners via qualifier lookup + visible using-directives.
+
+    Stores ``canonical_owner``, ``canonical_qualified``, and ``canonical_scope`` in
+    ``scope_json`` without rewriting ``qualified_name`` or ``symbol_id``.
+    """
+    _strip_cpp_canonical_fields(conn, symbols)
+    via_using_ids: set[str] = set()
+    ambiguous_owners: dict[str, list[dict]] = {}
+    updated_any = False
+
+    for row in symbols:
+        if row["language"] != "cpp" or row["kind"] not in _FUNCTION_KINDS:
+            continue
+        if not _stored_out_of_line(row["scope_json"]):
+            continue
+        stored = _stored_scope(row["scope_json"])
+        if not stored:
+            continue
+        ns_len = 0
+        while ns_len < len(stored) and _label_kind(stored[ns_len]) == "namespace":
+            ns_len += 1
+        lexical_scope = stored[:ns_len]
+        owner_labels = stored[ns_len:]
+        if not owner_labels:
+            continue
+        owner_parts = [_label_name(lbl) for lbl in owner_labels]
+        if any(not _plain_component(part) for part in owner_parts):
+            continue
+
+        direct_st, direct_hits = _resolve_class_from(
+            owner_parts, lexical_scope, symbols, row["path"], roles
+        )
+        if direct_st == "class" and len(direct_hits) == 1:
+            if f"{direct_hits[0]['qualified_name']}::{row['name']}" == row["qualified_name"]:
+                continue
+        elif direct_st == "ambiguous" and direct_hits:
+            ambiguous_owners[row["symbol_id"]] = direct_hits
+            continue
+
+        st, hits = _resolve_cpp_class_target(
+            "::".join(owner_parts),
+            lexical_scope,
+            False,
+            row["path"],
+            None,
+            symbols,
+            roles,
+            cpp_usings,
+        )
+        if st == "class" and len(hits) == 1:
+            cls = hits[0]
+            canonical_owner = cls["qualified_name"]
+            canonical_qualified = f"{canonical_owner}::{row['name']}"
+            canonical_scope = _stored_scope(cls["scope_json"]) + [
+                f"{cls['kind']}:{cls['name']}"
+            ]
+            if canonical_qualified == row["qualified_name"] and canonical_scope == stored:
+                continue
+            try:
+                parsed = json.loads(row["scope_json"] or "[]")
+            except json.JSONDecodeError:
+                parsed = {"scope": stored}
+            if isinstance(parsed, list):
+                parsed = {"scope": parsed}
+            if not isinstance(parsed, dict):
+                parsed = {"scope": stored}
+            parsed["canonical_owner"] = canonical_owner
+            parsed["canonical_qualified"] = canonical_qualified
+            parsed["canonical_scope"] = canonical_scope
+            new_raw = json.dumps(parsed, ensure_ascii=True)
+            row["scope_json"] = new_raw
+            conn.execute(
+                "UPDATE symbols SET scope_json = ? WHERE symbol_id = ?",
+                (new_raw, row["symbol_id"]),
+            )
+            via_using_ids.add(row["symbol_id"])
+            updated_any = True
+        elif st == "ambiguous" and hits:
+            ambiguous_owners[row["symbol_id"]] = hits
+
+    return via_using_ids, ambiguous_owners, updated_any
+
+
+def _resolve_cpp_inheritance_and_overrides(
+    conn,
+    symbols: list[dict],
+    sites: list[dict],
+    roles,
+    occ_ranges: dict[str, list[tuple[int, int]]],
+    cpp_usings: dict[str, list[dict]],
+) -> list[dict]:
+    """Resolve C++ ``base_class_clause`` inheritance and method overrides (up to 3 levels)."""
+    base_sites = [site for site in sites if site["site_kind"] == "cpp_base"]
+    if not base_sites:
+        return []
+
+    out: list[dict] = []
+    resolved_bases: dict[str, list[dict]] = defaultdict(list)
+
+    for site in base_sites:
+        payload = _load(site["payload_json"])
+        if payload.get("unavailable"):
+            continue
+        derived_id = site.get("enclosing_symbol_id") or payload.get("derived_id")
+        if not derived_id:
+            continue
+        base_raw = str(payload.get("base") or "").strip()
+        absolute = bool(payload.get("absolute"))
+        scope_labels = [str(item) for item in (payload.get("scope") or [])]
+        access = str(payload.get("access") or "private")
+        is_virtual = bool(payload.get("virtual"))
+
+        st, hits = _resolve_cpp_class_target(
+            base_raw,
+            scope_labels,
+            absolute,
+            site["path"],
+            None,
+            symbols,
+            roles,
+            cpp_usings,
+        )
+        if st == "class" and len(hits) == 1:
+            base_sym = hits[0]
+            res = "resolved"
+            resolved_bases[derived_id].append(base_sym)
+            virt_tag = " virtual" if is_virtual else ""
+            out.append(
+                _rel(
+                    kind="cpp_inherits",
+                    status="resolved",
+                    rule_id="cpp.inherits",
+                    reason=f"{access}{virt_tag} inheritance from {base_sym['qualified_name']}",
+                    source_site_id=site["site_id"],
+                    source_symbol_id=derived_id,
+                    target_symbol_id=base_sym["symbol_id"],
+                    target_key=base_sym["qualified_name"],
+                    evidence=[site["expression_text"], base_sym["qualified_name"]],
+                )
+            )
+        elif st == "ambiguous" and hits:
+            res = "ambiguous"
+            shown = sorted(
+                hits, key=lambda row: (row["qualified_name"], row["path"], row["symbol_id"])
+            )[:ALTERNATIVE_CAP]
+            reason = "several base classes match this inheritance clause"
+            if len(hits) > ALTERNATIVE_CAP:
+                reason += "; alternatives truncated"
+            for base_sym in shown:
+                out.append(
+                    _rel(
+                        kind="cpp_inherits",
+                        status="ambiguous",
+                        rule_id="cpp.inherits",
+                        reason=reason,
+                        source_site_id=site["site_id"],
+                        source_symbol_id=derived_id,
+                        target_symbol_id=base_sym["symbol_id"],
+                        target_key=base_sym["qualified_name"],
+                        evidence=[site["expression_text"], base_sym["qualified_name"]],
+                    )
+                )
+        else:
+            res = "unresolved"
+
+        site["resolution"] = res
+        conn.execute(
+            "UPDATE sites SET resolution = ? WHERE site_id = ?",
+            (res, site["site_id"]),
+        )
+
+    if not resolved_bases:
+        return out
+
+    # Index in-class methods per C++ class/struct symbol_id.
+    cpp_by_path: dict[str, list[dict]] = defaultdict(list)
+    cpp_classes: dict[str, dict] = {}
+    for row in symbols:
+        if row["language"] != "cpp":
+            continue
+        cpp_by_path[row["path"]].append(row)
+        if row["kind"] in {"class", "struct"}:
+            cpp_classes[row["symbol_id"]] = row
+
+    class_methods: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for class_id, cls in cpp_classes.items():
+        expected_scope = _stored_scope(cls["scope_json"]) + [f"{cls['kind']}:{cls['name']}"]
+        c_ranges = occ_ranges.get(class_id, [])
+        for row in cpp_by_path.get(cls["path"], []):
+            if row["kind"] not in {"function", "method", "operator"}:
+                continue
+            if _stored_out_of_line(row["scope_json"]):
+                continue
+            if _stored_scope(row["scope_json"]) != expected_scope:
+                continue
+            if c_ranges:
+                m_ranges = occ_ranges.get(row["symbol_id"], [])
+                if m_ranges and not any(
+                    c_start <= m_start and m_end <= c_end
+                    for c_start, c_end in c_ranges
+                    for m_start, m_end in m_ranges
+                ):
+                    continue
+            class_methods[class_id][row["name"]].append(row)
+
+    virt_cache: dict[str, bool] = {}
+
+    def is_effectively_virtual(class_id: str, method: dict, depth: int = 0, seen: set[str] | None = None) -> bool:
+        mid = method["symbol_id"]
+        if mid in virt_cache:
+            return virt_cache[mid]
+        if _stored_is_virtual(method["scope_json"]) or _stored_is_override(method["scope_json"]):
+            virt_cache[mid] = True
+            return True
+        if depth >= 3:
+            return False
+        m_key = _stored_param_key(method["scope_json"])
+        if not m_key:
+            return False
+        visited = set(seen or ()) | {class_id}
+        for base_sym in resolved_bases.get(class_id, []):
+            b_id = base_sym["symbol_id"]
+            if b_id in visited:
+                continue
+            for bm in class_methods.get(b_id, {}).get(method["name"], []):
+                if _stored_param_key(bm["scope_json"]) == m_key:
+                    if is_effectively_virtual(b_id, bm, depth + 1, visited):
+                        virt_cache[mid] = True
+                        return True
+        virt_cache[mid] = False
+        return False
+
+    for derived_id, direct_bases in resolved_bases.items():
+        if not direct_bases:
+            continue
+        for method_list in class_methods.get(derived_id, {}).values():
+            for method in method_list:
+                m_key = _stored_param_key(method["scope_json"])
+                if not m_key:
+                    continue
+                m_override = _stored_is_override(method["scope_json"])
+                queue: list[tuple[dict, int]] = [(b, 1) for b in direct_bases]
+                visited_classes: set[str] = {derived_id}
+                emitted_targets: set[str] = set()
+                while queue:
+                    base_sym, depth = queue.pop(0)
+                    b_id = base_sym["symbol_id"]
+                    if b_id in visited_classes:
+                        continue
+                    visited_classes.add(b_id)
+                    matches = [
+                        bm
+                        for bm in class_methods.get(b_id, {}).get(method["name"], [])
+                        if _stored_param_key(bm["scope_json"]) == m_key
+                    ]
+                    if matches:
+                        for bm in matches:
+                            if bm["symbol_id"] in emitted_targets:
+                                continue
+                            emitted_targets.add(bm["symbol_id"])
+                            base_virt = is_effectively_virtual(b_id, bm)
+                            if m_override or base_virt:
+                                status = "resolved"
+                                reason = f"overrides virtual base method {bm['qualified_name']}"
+                            else:
+                                status = "candidate"
+                                reason = (
+                                    f"same signature as non-virtual {bm['qualified_name']}; "
+                                    "name hiding is possible"
+                                )
+                            out.append(
+                                _rel(
+                                    kind="cpp_override",
+                                    status=status,
+                                    rule_id="cpp.override",
+                                    reason=reason,
+                                    source_site_id=None,
+                                    source_symbol_id=method["symbol_id"],
+                                    target_symbol_id=bm["symbol_id"],
+                                    target_key=bm["qualified_name"],
+                                    evidence=[
+                                        method["signature"] or method["qualified_name"],
+                                        bm["signature"] or bm["qualified_name"],
+                                    ],
+                                )
+                            )
+                        continue
+                    if depth < 3:
+                        for grand_base in resolved_bases.get(b_id, []):
+                            if grand_base["symbol_id"] not in visited_classes:
+                                queue.append((grand_base, depth + 1))
+
+    return out
+
 

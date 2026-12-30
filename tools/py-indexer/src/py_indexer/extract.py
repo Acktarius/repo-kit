@@ -70,6 +70,11 @@ class SymbolRec:
     impl_trait_path: str | None = None
     impl_type_path: str | None = None
     path_attr: bool = False
+    enum_scoped: bool | None = None
+    specialization: str | None = None
+    is_virtual: bool = False
+    is_override: bool = False
+    out_of_line: bool = False
     start_line: int = 1
     start_col: int = 1
     end_line: int = 1
@@ -326,6 +331,9 @@ class _Walker:
         self._fn_returns_router: list[bool] = []
         self._expr_router_sites: dict[int, list[SiteRec]] = {}
         self._axum_unknown_nest_depth = 0
+        self._cpp_template_params: list[set[str]] = []
+        self._cpp_class_spec: list[str | None] = []
+        self._cpp_enum_scoped: list[bool] = []
         self._anon: dict[tuple, int] = {}
         self._dup: dict[tuple, int] = {}
 
@@ -389,6 +397,11 @@ class _Walker:
         impl_trait_path: str | None = None,
         impl_type_path: str | None = None,
         path_attr: bool = False,
+        enum_scoped: bool | None = None,
+        specialization: str | None = None,
+        is_virtual: bool = False,
+        is_override: bool = False,
+        out_of_line: bool = False,
     ) -> str:
         signature, sig_cut = clip(_norm(signature), SIGNATURE_CHARS)
         params = _norm(params)[:SIGNATURE_CHARS]
@@ -442,6 +455,11 @@ class _Walker:
                 impl_trait_path=impl_trait_path,
                 impl_type_path=impl_type_path,
                 path_attr=path_attr,
+                enum_scoped=enum_scoped,
+                specialization=specialization,
+                is_virtual=is_virtual,
+                is_override=is_override,
+                out_of_line=out_of_line,
                 start_line=loc[0],
                 start_col=loc[1],
                 end_line=loc[2],
@@ -520,35 +538,188 @@ def _params_of(source: bytes, node) -> str:
     return "()"
 
 
-def _cpp_name(source: bytes, declarator) -> tuple[str, list[tuple[str, str]]]:
-    """Return (name, extra scope) from a C++ declarator."""
+def _strip_cpp_template_args(text: str) -> str:
+    """Strip balanced `<...>` template argument lists from a C++ type/name."""
+    out: list[str] = []
+    depth = 0
+    for ch in text:
+        if ch == "<":
+            depth += 1
+        elif ch == ">" and depth > 0:
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out).strip()
+
+
+def _unwrap_fn_declarator(declarator):
     node = declarator
-    extra: list[tuple[str, str]] = []
     while node is not None and node.type in {
         "pointer_declarator",
         "reference_declarator",
-        "qualified_identifier",
-        "function_declarator",
         "parenthesized_declarator",
     }:
-        if node.type == "qualified_identifier":
-            scope = node.child_by_field_name("scope")
-            name = node.child_by_field_name("name")
-            if scope is not None:
-                extra.append(("class", _node_text(source, scope)))
-            if name is not None:
-                return _node_text(source, name), extra
         node = node.child_by_field_name("declarator") or (
             node.named_child(0) if node.named_child_count else None
         )
-    if declarator is None:
-        return "", extra
-    if declarator.type in {"identifier", "field_identifier", "type_identifier", "operator_name"}:
-        return _node_text(source, declarator), extra
-    name = declarator.child_by_field_name("declarator")
-    if name is not None and name.type in {"identifier", "field_identifier", "operator_name"}:
-        return _node_text(source, name), extra
-    return _node_text(source, declarator).split("(")[0].strip(), extra
+    if node is not None and node.type == "function_declarator":
+        return node
+    return None
+
+
+def _cpp_has_virtual(node) -> bool:
+    return any(ch.type == "virtual" for ch in node.children)
+
+
+def _cpp_has_override_or_final(fn_decl) -> bool:
+    if fn_decl is None:
+        return False
+    for ch in fn_decl.children:
+        if ch.type == "virtual_specifier":
+            return True
+    return False
+
+
+def _cpp_template_param_names(source: bytes, template_node) -> set[str]:
+    params = template_node.child_by_field_name("parameters")
+    if params is None:
+        return set()
+    names: set[str] = set()
+    for child in _named(params):
+        if child.type in {
+            "type_parameter_declaration",
+            "optional_type_parameter_declaration",
+            "variadic_type_parameter_declaration",
+            "template_template_parameter_declaration",
+        }:
+            name_node = child.child_by_field_name("name")
+            if name_node is not None:
+                names.add(_node_text(source, name_node).strip())
+            else:
+                for sub in _named(child):
+                    if sub.type in {"type_identifier", "identifier"}:
+                        names.add(_node_text(source, sub).strip())
+        elif child.type in {"parameter_declaration", "optional_parameter_declaration"}:
+            decl = child.child_by_field_name("declarator")
+            if decl is not None and decl.type == "identifier":
+                names.add(_node_text(source, decl).strip())
+    return names
+
+
+def _cpp_is_primary_template_args(source: bytes, args_node, active_params: set[str]) -> bool:
+    if args_node is None or not active_params:
+        return False
+    args = _named(args_node)
+    if not args:
+        return False
+    for arg in args:
+        text = _norm(_node_text(source, arg))
+        if text.endswith("..."):
+            text = text[:-3].strip()
+        if text not in active_params:
+            return False
+    return True
+
+
+def _cpp_bare_type_path(source: bytes, node) -> tuple[str, bool, str | None]:
+    """Return `(bare_qualified_path, is_absolute, leaf_specialization)` for a C++ type node."""
+    if node is None:
+        return "", False, None
+    raw = _node_text(source, node).lstrip()
+    is_abs = raw.startswith("::")
+    parts: list[str] = []
+    leaf_spec: str | None = None
+    cur = node
+    while cur is not None:
+        if cur.type == "qualified_identifier":
+            scope = cur.child_by_field_name("scope")
+            name = cur.child_by_field_name("name")
+            if scope is not None:
+                s_bare, _s_abs, _s_spec = _cpp_bare_type_path(source, scope)
+                if s_bare:
+                    parts.append(s_bare)
+            cur = name
+            continue
+        if cur.type == "template_type":
+            inner = cur.child_by_field_name("name")
+            args = cur.child_by_field_name("arguments")
+            if args is not None:
+                leaf_spec = _norm(_node_text(source, args))
+            if inner is not None:
+                i_bare, _i_abs, _i_spec = _cpp_bare_type_path(source, inner)
+                if i_bare:
+                    parts.append(i_bare)
+            else:
+                parts.append(_strip_cpp_template_args(_node_text(source, cur)))
+            break
+        if cur.type == "dependent_type":
+            kids = _named(cur)
+            cur = kids[0] if kids else None
+            continue
+        text = _strip_cpp_template_args(_node_text(source, cur))
+        if text.startswith("::"):
+            text = text[2:]
+        if text:
+            parts.append(text)
+        break
+    return "::".join(parts), is_abs, leaf_spec
+
+
+def _cpp_name(
+    source: bytes, declarator, active_params: set[str] | None = None
+) -> tuple[str, list[tuple[str, str]], str | None]:
+    """Return `(bare_name, extra_scope, specialization)` from a C++ declarator."""
+    params_set = active_params or set()
+    node = declarator
+    extra: list[tuple[str, str]] = []
+    class_spec: str | None = None
+    while node is not None and node.type in {
+        "pointer_declarator",
+        "reference_declarator",
+        "function_declarator",
+        "parenthesized_declarator",
+    }:
+        node = node.child_by_field_name("declarator") or (
+            node.named_child(0) if node.named_child_count else None
+        )
+    while node is not None and node.type == "qualified_identifier":
+        scope = node.child_by_field_name("scope")
+        name_node = node.child_by_field_name("name")
+        if scope is not None:
+            if scope.type == "template_type":
+                s_name = scope.child_by_field_name("name")
+                s_args = scope.child_by_field_name("arguments")
+                bare_scope = (
+                    _node_text(source, s_name)
+                    if s_name is not None
+                    else _strip_cpp_template_args(_node_text(source, scope))
+                )
+                extra.append(("class", bare_scope))
+                if s_args is not None and not _cpp_is_primary_template_args(source, s_args, params_set):
+                    class_spec = _norm(_node_text(source, s_args))
+            else:
+                extra.append(("class", _strip_cpp_template_args(_node_text(source, scope))))
+        node = name_node
+    if node is None:
+        if declarator is None:
+            return "", extra, class_spec
+        return _strip_cpp_template_args(_node_text(source, declarator).split("(")[0]), extra, class_spec
+    if node.type == "template_function":
+        leaf_name = node.child_by_field_name("name")
+        leaf_args = node.child_by_field_name("arguments")
+        fn_spec = _norm(_node_text(source, leaf_args)) if leaf_args is not None else None
+        bare = _node_text(source, leaf_name) if leaf_name is not None else _strip_cpp_template_args(_node_text(source, node))
+        return bare, extra, fn_spec or class_spec
+    if node.type in {"identifier", "field_identifier", "type_identifier", "operator_name", "destructor_name"}:
+        return _node_text(source, node), extra, class_spec
+    return _strip_cpp_template_args(_node_text(source, node).split("(")[0]), extra, class_spec
+
+
+def _active_cpp_template_params(walk: _Walker) -> set[str]:
+    merged: set[str] = set()
+    for frame in walk._cpp_template_params:
+        merged.update(frame)
+    return merged
 
 
 def _handle_cpp_namespace(walk: _Walker, node) -> bool:
@@ -562,31 +733,331 @@ def _handle_cpp_namespace(walk: _Walker, node) -> bool:
     return True
 
 
+def _record_cpp_bases(
+    walk: _Walker, clause, class_symbol_id: str, class_kind: str, enclosing_scope: list[str]
+) -> None:
+    default_access = "public" if class_kind == "struct" else "private"
+    groups: list[list] = [[]]
+    for ch in clause.children:
+        if ch.type == ":":
+            continue
+        if ch.type == ",":
+            groups.append([])
+            continue
+        groups[-1].append(ch)
+    for group in groups:
+        if not group:
+            continue
+        access = default_access
+        is_virtual = False
+        type_node = None
+        for ch in group:
+            if ch.type == "access_specifier":
+                access = _node_text(walk.source, ch).strip()
+            elif ch.type == "virtual":
+                is_virtual = True
+            elif ch.is_named and ch.type != "comment":
+                type_node = ch
+        if type_node is None:
+            continue
+        bare_path, is_abs, _leaf_spec = _cpp_bare_type_path(walk.source, type_node)
+        if not bare_path:
+            continue
+        expr = _norm(" ".join(_node_text(walk.source, ch) for ch in group if ch.type != "comment"))
+        walk.add_site(
+            type_node,
+            site_kind="cpp_base",
+            rule_id="cpp.inherits",
+            resolution="unresolved",
+            enclosing_symbol_id=class_symbol_id,
+            expression_text=expr,
+            payload={
+                "base": bare_path,
+                "absolute": is_abs,
+                "access": access,
+                "virtual": is_virtual,
+                "scope": enclosing_scope,
+                "derived_id": class_symbol_id,
+            },
+        )
+
+
 def _handle_cpp_class(walk: _Walker, node) -> bool:
     name_node = node.child_by_field_name("name")
-    name = _node_text(walk.source, name_node) if name_node is not None else "<anonymous>"
+    spec: str | None = None
+    extra_scope: list[tuple[str, str]] = []
+    if name_node is None:
+        name = "<anonymous>"
+    elif name_node.type == "template_type":
+        inner = name_node.child_by_field_name("name")
+        args = name_node.child_by_field_name("arguments")
+        name = (
+            _node_text(walk.source, inner)
+            if inner is not None
+            else _strip_cpp_template_args(_node_text(walk.source, name_node))
+        )
+        if args is not None:
+            spec = _norm(_node_text(walk.source, args))
+    elif name_node.type == "qualified_identifier":
+        bare_path, _abs, leaf_spec = _cpp_bare_type_path(walk.source, name_node)
+        parts = [p for p in bare_path.split("::") if p]
+        if parts:
+            for comp in parts[:-1]:
+                extra_scope.append(("class", comp))
+            name = parts[-1]
+        else:
+            name = "<anonymous>"
+        spec = leaf_spec
+    else:
+        name = _strip_cpp_template_args(_node_text(walk.source, name_node))
+    for item in extra_scope:
+        walk.scope.append(item)
     kind = "struct" if _node_text(walk.source, node).lstrip().startswith("struct") else "class"
-    symbol = node
-    walk.add_symbol(
-        symbol,
+    body = node.child_by_field_name("body")
+    role = "decl_and_def" if body is not None else "declaration"
+    enclosing_scope = walk.scope_labels()
+    class_symbol_id = walk.add_symbol(
+        node,
         kind=kind,
         name=name,
         params="",
         signature=_norm(_node_text(walk.source, node).split("{", 1)[0]),
+        role=role,
+        specialization=spec,
+    )
+    for child in node.children:
+        if child.type == "base_class_clause":
+            _record_cpp_bases(walk, child, class_symbol_id, kind, enclosing_scope)
+    walk.scope.append((kind, name))
+    walk._cpp_class_spec.append(spec)
+    try:
+        if body is not None:
+            walk.visit(body)
+    finally:
+        walk._cpp_class_spec.pop()
+        walk.scope.pop()
+        for _ in extra_scope:
+            walk.scope.pop()
+    return True
+
+
+def _handle_cpp_template(walk: _Walker, node) -> bool:
+    walk._cpp_template_params.append(_cpp_template_param_names(walk.source, node))
+    try:
+        for child in node.children:
+            if child.type == "template_parameter_list":
+                continue
+            walk.visit(child)
+    finally:
+        walk._cpp_template_params.pop()
+    return True
+
+
+def _handle_cpp_include(walk: _Walker, node) -> bool:
+    path_node = node.child_by_field_name("path")
+    if path_node is None:
+        return True
+    if path_node.type == "string_literal":
+        spec = _string_value(walk.source, path_node)
+        if spec is None:
+            raw = _node_text(walk.source, path_node).strip()
+            spec = raw[1:-1] if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"' else ""
+        system = False
+    elif path_node.type == "system_lib_string":
+        raw = _node_text(walk.source, path_node).strip()
+        spec = raw[1:-1].strip() if len(raw) >= 2 and raw[0] == "<" and raw[-1] == ">" else raw
+        system = True
+    else:
+        return True
+    spec = spec.strip().replace("\\", "/")
+    if not spec:
+        return True
+    walk.add_site(
+        node,
+        site_kind="include",
+        rule_id="cpp.include",
+        resolution="unresolved",
+        expression_text=_node_text(walk.source, node),
+        payload={"spec": spec, "system": system},
+    )
+    return True
+
+
+def _handle_cpp_enum(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    is_scoped = any(ch.type in {"class", "struct"} for ch in node.children)
+    body = node.child_by_field_name("body")
+    role = "decl_and_def" if body is not None else "declaration"
+    raw_name = _node_text(walk.source, name_node).strip() if name_node is not None else ""
+    walk.add_symbol(
+        node,
+        kind="enum",
+        name=raw_name,
+        params="",
+        signature=_norm(_node_text(walk.source, node).split("{", 1)[0]),
+        role=role,
+        anon=not raw_name,
+        enum_scoped=is_scoped,
+    )
+    enum_name = walk.symbols[-1].name
+    if body is not None:
+        walk.scope.append(("enum", enum_name))
+        walk._cpp_enum_scoped.append(is_scoped)
+        try:
+            walk.visit(body)
+        finally:
+            walk._cpp_enum_scoped.pop()
+            walk.scope.pop()
+    return True
+
+
+def _handle_cpp_enumerator(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _node_text(walk.source, name_node).strip() if name_node is not None else ""
+    if not name:
+        return True
+    is_scoped = walk._cpp_enum_scoped[-1] if walk._cpp_enum_scoped else False
+    walk.add_symbol(
+        node,
+        kind="variant",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node)),
+        role="decl_and_def",
+        enum_scoped=is_scoped,
+    )
+    return True
+
+
+def _handle_cpp_alias(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    name = _strip_cpp_template_args(_node_text(walk.source, name_node)) if name_node is not None else ""
+    if not name:
+        return True
+    walk.add_symbol(
+        node,
+        kind="type_alias",
+        name=name,
+        params="",
+        signature=_norm(_node_text(walk.source, node)),
         role="decl_and_def",
     )
-    body = node.child_by_field_name("body")
-    walk.scope.append((kind, name))
-    if body is not None:
-        walk.visit(body)
-    walk.scope.pop()
+    return True
+
+
+def _cpp_typedef_name(source: bytes, declarator) -> str:
+    node = declarator
+    while node is not None and node.type in {
+        "function_declarator",
+        "parenthesized_declarator",
+        "pointer_declarator",
+        "reference_declarator",
+        "array_declarator",
+    }:
+        node = node.child_by_field_name("declarator") or (
+            node.named_child(0) if node.named_child_count else None
+        )
+    if node is None:
+        return ""
+    if node.type in {"type_identifier", "identifier"}:
+        return _node_text(source, node).strip()
+    return _strip_cpp_template_args(_node_text(source, node))
+
+
+def _handle_cpp_typedef(walk: _Walker, node) -> bool:
+    type_node = node.child_by_field_name("type")
+    if type_node is not None:
+        if type_node.type == "enum_specifier":
+            walk.visit(type_node)
+        elif type_node.type in {"struct_specifier", "class_specifier"} and type_node.child_by_field_name("name") is not None:
+            walk.visit(type_node)
+    declarators = node.children_by_field_name("declarator")
+    sig = _norm(_node_text(walk.source, node))
+    for decl in declarators:
+        name = _cpp_typedef_name(walk.source, decl)
+        if not name:
+            continue
+        walk.add_symbol(
+            node,
+            kind="type_alias",
+            name=name,
+            params="",
+            signature=sig,
+            role="decl_and_def",
+        )
+    return True
+
+
+def _handle_cpp_macro(walk: _Walker, node) -> bool:
+    name_node = node.child_by_field_name("name")
+    if name_node is None:
+        return True
+    name = _node_text(walk.source, name_node).strip()
+    if not name:
+        return True
+    params_node = node.child_by_field_name("parameters")
+    params = _norm(_node_text(walk.source, params_node)) if params_node is not None else ""
+    saved_scope = walk.scope
+    walk.scope = []
+    try:
+        walk.add_symbol(
+            node,
+            kind="macro",
+            name=name,
+            params=params,
+            signature=_norm(_node_text(walk.source, node)),
+            role="decl_and_def",
+        )
+    finally:
+        walk.scope = saved_scope
+    return True
+
+
+def _handle_cpp_using(walk: _Walker, node) -> bool:
+    is_directive = any(ch.type == "namespace" for ch in node.children)
+    target = None
+    for ch in _named(node):
+        if ch.type in {"identifier", "qualified_identifier"}:
+            target = ch
+            break
+    if target is None:
+        return True
+    raw = _norm(_node_text(walk.source, target)).replace(" ", "")
+    if not raw:
+        return True
+    if is_directive:
+        ns = raw
+        leaf: str | None = None
+    else:
+        if "::" not in raw:
+            return True
+        ns_part, leaf = raw.rsplit("::", 1)
+        if not leaf:
+            return True
+        ns = "::" if raw.startswith("::") and not ns_part else ns_part
+    walk.add_site(
+        node,
+        site_kind="import",
+        rule_id="bind.cpp.using",
+        resolution="candidate",
+        expression_text=_node_text(walk.source, node),
+        payload={
+            "lang": "cpp",
+            "namespace": ns,
+            "name": leaf,
+            "scope": walk.scope_labels(),
+        },
+    )
     return True
 
 
 def _handle_cpp_function(walk: _Walker, node) -> bool:
     declarator = node.child_by_field_name("declarator")
-    params = _params_of(walk.source, declarator or node)
-    name, extra = _cpp_name(walk.source, declarator)
+    fn_decl = _unwrap_fn_declarator(declarator)
+    params = _params_of(walk.source, fn_decl or declarator or node)
+    name, extra, spec = _cpp_name(walk.source, declarator, _active_cpp_template_params(walk))
+    if spec is None and not extra and walk._cpp_class_spec:
+        spec = walk._cpp_class_spec[-1]
     for item in extra:
         walk.scope.append(item)
     kind = "function"
@@ -605,7 +1076,11 @@ def _handle_cpp_function(walk: _Walker, node) -> bool:
         params=params,
         signature=signature,
         role=role,
-        param_key=_cpp_param_key(walk.source, declarator),
+        param_key=_cpp_param_key(walk.source, fn_decl),
+        specialization=spec,
+        is_virtual=_cpp_has_virtual(node),
+        is_override=_cpp_has_override_or_final(fn_decl),
+        out_of_line=bool(extra),
     )
     if name == "main" and body is not None:
         stem = Path(walk.path).stem
@@ -628,10 +1103,13 @@ def _handle_cpp_declaration(walk: _Walker, node) -> bool:
     if _record_dispatch_table(walk, node):
         return True
     declarator = node.child_by_field_name("declarator")
-    if declarator is None or declarator.type != "function_declarator":
+    fn_decl = _unwrap_fn_declarator(declarator)
+    if fn_decl is None:
         return False
-    params = _params_of(walk.source, declarator)
-    name, extra = _cpp_name(walk.source, declarator)
+    params = _params_of(walk.source, fn_decl)
+    name, extra, spec = _cpp_name(walk.source, declarator, _active_cpp_template_params(walk))
+    if spec is None and not extra and walk._cpp_class_spec:
+        spec = walk._cpp_class_spec[-1]
     for item in extra:
         walk.scope.append(item)
     kind = "constructor" if walk.scope and name == walk.scope[-1][1] else "function"
@@ -644,7 +1122,11 @@ def _handle_cpp_declaration(walk: _Walker, node) -> bool:
         params=params,
         signature=_norm(_node_text(walk.source, node)),
         role="declaration",
-        param_key=_cpp_param_key(walk.source, declarator),
+        param_key=_cpp_param_key(walk.source, fn_decl),
+        specialization=spec,
+        is_virtual=_cpp_has_virtual(node),
+        is_override=_cpp_has_override_or_final(fn_decl),
+        out_of_line=bool(extra),
     )
     for _ in extra:
         walk.scope.pop()
@@ -864,6 +1346,18 @@ def _split_qualified_call(source: bytes, func) -> tuple[str, str]:
         if nxt.type in {"qualified_identifier", "scoped_identifier"}:
             leaf = nxt
             continue
+        if nxt.type == "template_function":
+            raw_leaf = _node_text(source, nxt)
+            inner = nxt.child_by_field_name("name")
+            name = _node_text(source, inner) if inner is not None else _strip_cpp_template_args(raw_leaf)
+            raw = _node_text(source, func)
+            suffix = "::" + raw_leaf
+            if not raw.endswith(suffix):
+                return name, ""
+            qualifier = raw[: -len(suffix)]
+            if raw.startswith("::") and not qualifier.startswith("::"):
+                qualifier = "::"
+            return name, qualifier
         name = _node_text(source, nxt)
         raw = _node_text(source, func)
         suffix = "::" + name
@@ -885,6 +1379,12 @@ def _unwrap_call_func(func):
         kind = func.type
         if kind == "generic_function":
             inner = func.child_by_field_name("function")
+            if inner is None:
+                break
+            func = inner
+            continue
+        if kind == "template_function":
+            inner = func.child_by_field_name("name")
             if inner is None:
                 break
             func = inner
@@ -1280,11 +1780,12 @@ def _member_pointer(source: bytes, node) -> tuple[str, bool] | None:
 
 def _cpp_param_key(source: bytes, declarator) -> str | None:
     """Parameter structure with declared names removed. None means uncertain."""
-    if declarator is None or declarator.type != "function_declarator":
+    fn_decl = _unwrap_fn_declarator(declarator)
+    if fn_decl is None:
         return None
     params = None
     quals: list[str] = []
-    for child in declarator.children:
+    for child in fn_decl.children:
         if child.type == "parameter_list":
             params = child
         elif child.type in {"type_qualifier", "ref_qualifier"}:
@@ -1294,7 +1795,7 @@ def _cpp_param_key(source: bytes, declarator) -> str | None:
     body = _cpp_type_structure(source, params)
     if body is None:
         return None
-    template = _cpp_template_suffix(source, declarator)
+    template = _cpp_template_suffix(source, fn_decl)
     if template is None:
         return None
     key = body + template
@@ -1304,29 +1805,27 @@ def _cpp_param_key(source: bytes, declarator) -> str | None:
 
 
 def _cpp_template_suffix(source: bytes, declarator) -> str | None:
-    """Return template arguments, '' when absent, or None when uncertain."""
-    found: list[str] = []
+    """Return function leaf template arguments, '' when absent, or None when uncertain.
 
-    def walk(node) -> bool:
-        if node.type == "template_argument_list":
-            part = _cpp_type_structure(source, node)
-            if part is None:
-                return False
-            found.append(part)
-            return True
-        if node.type == "parameter_list":
-            return True
-        for child in node.children:
-            if not walk(child):
-                return False
-        return True
-
-    for child in declarator.children:
-        if child.type == "parameter_list":
-            break
-        if not walk(child):
-            return None
-    return "".join(found)
+    Class-scope template arguments (e.g. ``Box<T>::get``) are intentionally ignored so
+    out-of-line method definitions match their in-class declaration ``param_key``.
+    """
+    leaf = declarator.child_by_field_name("declarator")
+    while leaf is not None and leaf.type in {
+        "pointer_declarator",
+        "reference_declarator",
+        "parenthesized_declarator",
+    }:
+        leaf = leaf.child_by_field_name("declarator") or (
+            leaf.named_child(0) if leaf.named_child_count else None
+        )
+    while leaf is not None and leaf.type == "qualified_identifier":
+        leaf = leaf.child_by_field_name("name")
+    if leaf is not None and leaf.type == "template_function":
+        args = leaf.child_by_field_name("arguments")
+        if args is not None:
+            return _cpp_type_structure(source, args)
+    return ""
 
 
 def _cpp_type_structure(source: bytes, node) -> str | None:
@@ -1389,9 +1888,18 @@ def _cpp_type_structure(source: bytes, node) -> str | None:
 
 
 def _cpp_join(source: bytes, node) -> str | None:
+    default_val = (
+        node.child_by_field_name("default_value")
+        if node.type == "optional_parameter_declaration"
+        else None
+    )
     parts: list[str] = []
     for child in node.children:
         if child.type in {"(", ")", "[", "]", "<", ">", ",", ";", "comment"}:
+            continue
+        if node.type == "optional_parameter_declaration" and (
+            child.type == "=" or (default_val is not None and child == default_val)
+        ):
             continue
         if child.type == "::":
             parts.append("::")
@@ -3238,6 +3746,15 @@ _HANDLERS = {
     ("cpp", "namespace_definition"): _handle_cpp_namespace,
     ("cpp", "class_specifier"): _handle_cpp_class,
     ("cpp", "struct_specifier"): _handle_cpp_class,
+    ("cpp", "template_declaration"): _handle_cpp_template,
+    ("cpp", "preproc_include"): _handle_cpp_include,
+    ("cpp", "enum_specifier"): _handle_cpp_enum,
+    ("cpp", "enumerator"): _handle_cpp_enumerator,
+    ("cpp", "alias_declaration"): _handle_cpp_alias,
+    ("cpp", "type_definition"): _handle_cpp_typedef,
+    ("cpp", "preproc_def"): _handle_cpp_macro,
+    ("cpp", "preproc_function_def"): _handle_cpp_macro,
+    ("cpp", "using_declaration"): _handle_cpp_using,
     ("cpp", "function_definition"): _handle_cpp_function,
     ("cpp", "declaration"): _handle_cpp_declaration,
     ("cpp", "field_declaration"): _handle_cpp_declaration,
@@ -3294,6 +3811,11 @@ def _handle_identifier(walk: _Walker, node) -> bool:
         if parent.type in {"return_expression", "block"}:
             interesting = True
         elif parent.type == "let_declaration" and parent.child_by_field_name("value") == node:
+            interesting = True
+    if not interesting and walk.lang == "cpp":
+        if parent.type == "return_statement":
+            interesting = True
+        elif parent.type == "case_statement" and parent.child_by_field_name("value") == node:
             interesting = True
     if not interesting:
         return False
@@ -3353,5 +3875,63 @@ def _handle_rust_scoped_ref(walk: _Walker, node) -> bool:
     return True
 
 
+def _handle_cpp_qualified_ref(walk: _Walker, node) -> bool:
+    """Record a C++ qualified identifier used as a value (e.g. `Enum::X` or `ns::Enum::X`)."""
+    parent = node.parent
+    if parent is None:
+        return False
+    if parent.type == "call_expression" and parent.child_by_field_name("function") == node:
+        return False
+    if parent.type in {
+        "qualified_identifier",
+        "using_declaration",
+        "base_class_clause",
+        "function_declarator",
+        "pointer_declarator",
+        "reference_declarator",
+        "type_descriptor",
+        "template_type",
+        "alias_declaration",
+        "type_definition",
+        "pointer_expression",
+    }:
+        return False
+    interesting = parent.type in {
+        "arguments",
+        "argument_list",
+        "argument",
+        "return_statement",
+        "initializer_list",
+    }
+    if not interesting and parent.type == "case_statement" and parent.child_by_field_name("value") == node:
+        interesting = True
+    if not interesting and parent.type == "init_declarator" and parent.child_by_field_name("value") == node:
+        interesting = True
+    if not interesting and parent.type == "assignment_expression" and parent.child_by_field_name("right") == node:
+        interesting = True
+    if not interesting and parent.type == "binary_expression" and (
+        parent.child_by_field_name("left") == node or parent.child_by_field_name("right") == node
+    ):
+        interesting = True
+    if not interesting:
+        return False
+    name, receiver, qualifier = _callee(walk, node)
+    if not name or not qualifier:
+        return False
+    walk.add_site(
+        node,
+        site_kind="reference",
+        rule_id="bind.qualified",
+        resolution="unresolved",
+        expression_text=_node_text(walk.source, node),
+        payload={"name": name, "receiver": receiver, "qualifier": qualifier},
+        callee_name=name,
+        qualifier=qualifier,
+        arg_count=None,
+    )
+    return True
+
+
 _HANDLERS[("*", "identifier")] = _handle_identifier
 _HANDLERS[("rust", "scoped_identifier")] = _handle_rust_scoped_ref
+_HANDLERS[("cpp", "qualified_identifier")] = _handle_cpp_qualified_ref

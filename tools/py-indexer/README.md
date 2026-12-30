@@ -92,11 +92,23 @@ requested direct map, not a claim that nothing else calls the symbol. A budget
 stop means omitted relationships were not counted.
 
 Structural indexing uses pinned Tree-sitter parsers when they are installed.
-`.h` is parsed with the C++ grammar. `.c` stays lexical-only. A missing parser
-does not drop lexical search. The verified matrix is `tree-sitter==0.26.1`
-(grammar ABI 13 through 15), `tree-sitter-cpp==0.23.4` (ABI 14),
-`tree-sitter-javascript==0.25.0` (ABI 15), `tree-sitter-typescript==0.23.2`
-(ABI 14 for TypeScript and TSX), and `tree-sitter-rust==0.24.2` (ABI 15).
+`.h` and `.inl` are parsed with the C++ grammar. `.c` stays lexical-only. A
+missing parser does not drop lexical search. The verified matrix is
+`tree-sitter==0.26.1` (grammar ABI 13 through 15), `tree-sitter-cpp==0.23.4`
+(ABI 14), `tree-sitter-javascript==0.25.0` (ABI 15),
+`tree-sitter-typescript==0.23.2` (ABI 14 for TypeScript and TSX), and
+`tree-sitter-rust==0.24.2` (ABI 15).
+C++ structural extraction covers namespaces, classes/structs, functions/methods
+(with normalized parameter keys and header/source `cpp_decl_def` pairing),
+constructors/operators, enums (`enum` and `enum class`/`enum struct`, including
+forward declarations and unscoped vs. scoped enumerator resolution), `using` and
+`typedef` type aliases, file-scope `#define` macros (not expanded), template
+declarations and explicit/partial specializations (recorded under bare names),
+file-local `using namespace` directives and `using ns::name` declarations (no
+transitive propagation across `#include`), `#include` file graphs (`cpp_include`,
+surfaced as direct `includes` / `included_by` lists in `context` and `awareness`),
+class inheritance (`cpp_inherits`, resolving template bases by bare name), and
+method overrides (`cpp_override`, walked up to 3 base levels).
 Rust structural extraction covers functions, methods, associated functions,
 structs, traits, enums and variants, modules, type aliases, consts, statics,
 unions, `macro_rules!` definitions, generic `impl` qualification,

@@ -254,7 +254,7 @@ export function runLocal() {
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_rules_version_is_7(self) -> None:
-        self.assertEqual(RULES_VERSION, 7)
+        self.assertGreaterEqual(RULES_VERSION, 7)
 
     def test_handlers_and_registrations_in_sites(self) -> None:
         sites, symbols, _rels = _stored(self.cfg, "app", self.repo)

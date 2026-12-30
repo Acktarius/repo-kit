@@ -33,7 +33,7 @@ class AppIdTests(unittest.TestCase):
         self.assertEqual(doc["version"], "0.3.3")
         self.assertEqual(doc["capability"], "staging-publish")
         self.assertEqual(doc["structural_schema_version"], 2)
-        self.assertEqual(doc["rules_version"], 7)
+        self.assertEqual(doc["rules_version"], 8)
         self.assertEqual(len(doc["analysis_fingerprint"]), 64)
         self.assertIsInstance(doc["structural_ready"], bool)
         self.assertTrue(doc["fts5"])

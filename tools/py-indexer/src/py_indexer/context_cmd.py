@@ -254,6 +254,8 @@ def _assemble(cfg, opened, selector, *, limit, depth_limit, awareness, requested
         "selection": found["selection"],
         "snapshots": snapshots,
         "relationships": relationships,
+        "includes": _include_list(relationships, unresolved, "outgoing", limit_n),
+        "included_by": _include_list(relationships, unresolved, "incoming", limit_n),
         "unresolved": unresolved,
         "truncation": truncation,
         "warnings": warnings,
@@ -327,10 +329,31 @@ def _select_line(item, path: str, line: int) -> dict:
             return {"status": "selected", "root": _symbol_root(pair), "selection": _selection(pair)}
     if site is not None:
         site_dict = dict(site)
+        if site_dict["site_kind"] == "include":
+            file_row = item["conn"].execute(
+                "SELECT path, language FROM files WHERE path = ?",
+                (path,),
+            ).fetchone()
+            if file_row is not None:
+                return {
+                    "status": "selected",
+                    "root": _file_root(item, dict(file_row)),
+                    "selection": _file_selection(item, dict(file_row)),
+                }
         return {
             "status": "selected",
             "root": _site_root(item, site_dict),
             "selection": _site_selection(item, site_dict),
+        }
+    file_row = item["conn"].execute(
+        "SELECT path, language FROM files WHERE path = ?",
+        (path,),
+    ).fetchone()
+    if file_row is not None:
+        return {
+            "status": "selected",
+            "root": _file_root(item, dict(file_row)),
+            "selection": _file_selection(item, dict(file_row)),
         }
     return {"status": "not_found", "candidates": []}
 
@@ -366,16 +389,36 @@ def _select_query(readable, query: str) -> dict:
             for row in chosen:
                 if _visible(item, row["path"]):
                     hits.append((item, dict(row), "symbol"))
+        if not hits:
+            for item in readable:
+                row = item["conn"].execute(
+                    "SELECT path, language FROM files WHERE path = ? LIMIT 1",
+                    (query,),
+                ).fetchone()
+                if row is not None and _visible(item, row["path"]):
+                    hits.append((item, dict(row), "file"))
     if len(hits) == 1 and hits[0][2] == "symbol":
         pair = (hits[0][0], hits[0][1])
         return {"status": "selected", "root": _symbol_root(pair), "selection": _selection(pair)}
     if len(hits) == 1 and hits[0][2] == "site":
         return {"status": "selected", "root": _site_root(hits[0][0], hits[0][1]), "selection": _site_selection(hits[0][0], hits[0][1])}
+    if len(hits) == 1 and hits[0][2] == "file":
+        return {"status": "selected", "root": _file_root(hits[0][0], hits[0][1]), "selection": _file_selection(hits[0][0], hits[0][1])}
     if len(hits) > 1:
         candidates = []
         for item, row, kind in hits[:ALTERNATIVE_CAP]:
             if kind == "symbol":
                 candidates.append(_candidate(item, row))
+            elif kind == "file":
+                candidates.append(
+                    {
+                        "repo_id": item["repo_id"],
+                        "path": row["path"],
+                        "start_line": 1,
+                        "kind": "file",
+                        "name": row["path"],
+                    }
+                )
             else:
                 candidates.append(
                     {
@@ -420,7 +463,7 @@ def _walk(cfg, readable, root, *, depth_limit: int, limit: int) -> tuple[list, d
         item = by_repo.get(node["repo_id"])
         if item is None or item["conn"] is None:
             continue
-        edges, overflow = _edges_from(cfg, readable, item, node, view)
+        edges, overflow = _edges_from(cfg, readable, item, node, view, depth=depth)
         if overflow:
             stopped_early = True
         for edge in edges:
@@ -534,6 +577,25 @@ def _traversal(node, edge) -> tuple[str, dict | None]:
 
     The relationship's source and target fields stay in semantic order.
     """
+    if edge.get("kind") == "cpp_include":
+        src_path = (edge.get("source") or {}).get("path")
+        tgt_path = (edge.get("target") or {}).get("path")
+        node_path = node["id"] if node["kind"] == "file" else node.get("path")
+        if node_path and tgt_path == node_path and src_path and src_path != node_path:
+            return "incoming", {
+                "repo_id": (edge.get("source") or {}).get("repo_id") or node["repo_id"],
+                "kind": "file",
+                "id": src_path,
+                "path": src_path,
+            }
+        if node_path and src_path == node_path and tgt_path and tgt_path != node_path:
+            return "outgoing", {
+                "repo_id": (edge.get("target") or {}).get("repo_id") or node["repo_id"],
+                "kind": "file",
+                "id": tgt_path,
+                "path": tgt_path,
+            }
+        return "outgoing", None
     source_id = (edge.get("source") or {}).get("symbol_id")
     target_id = edge.get("target_symbol_id")
     if (
@@ -556,11 +618,36 @@ def _traversal(node, edge) -> tuple[str, dict | None]:
     return "outgoing", None
 
 
-def _edges_from(cfg, readable, item, node, view) -> tuple[list[dict], bool]:
+def _include_edges_for_path(item, path: str, view, by_repo: dict) -> tuple[list[dict], bool]:
+    if not path:
+        return [], False
+    rows = item["conn"].execute(
+        """
+        SELECT r.* FROM relationships r
+        JOIN sites s ON s.site_id = r.source_site_id
+        WHERE r.kind = 'cpp_include'
+          AND (s.path = ? OR (r.target_key = ? AND r.status != 'unresolved'))
+        ORDER BY r.relationship_id
+        LIMIT ?
+        """,
+        (path, path, HOP_CANDIDATE_CAP + 1),
+    ).fetchall()
+    overflow = False
+    if len(rows) > HOP_CANDIDATE_CAP:
+        overflow = True
+        rows = rows[:HOP_CANDIDATE_CAP]
+    local = _group_local(item, rows)
+    kept = [edge for edge in local if _keep_edge(view, by_repo, edge)]
+    return kept, overflow
+
+
+def _edges_from(cfg, readable, item, node, view, *, depth: int = 0) -> tuple[list[dict], bool]:
     conn = item["conn"]
     edges = []
     overflow = False
     by_repo = {entry["repo_id"]: entry for entry in readable}
+    if node["kind"] == "file":
+        return _include_edges_for_path(item, node["id"], view, by_repo)
     if node["kind"] == "symbol":
         rows = conn.execute(
             """
@@ -578,6 +665,11 @@ def _edges_from(cfg, readable, item, node, view) -> tuple[list[dict], bool]:
         for edge in local:
             if _keep_edge(view, by_repo, edge):
                 edges.append(edge)
+        if depth == 0 and node.get("path"):
+            inc_edges, inc_overflow = _include_edges_for_path(item, node["path"], view, by_repo)
+            if inc_overflow:
+                overflow = True
+            edges.extend(inc_edges)
         sites = conn.execute(
             """
             SELECT * FROM sites
@@ -642,12 +734,15 @@ def _group_local(item, rows) -> list[dict]:
         ordered = sorted(grouped, key=lambda row: (row["target_key"] or "", row["target_symbol_id"] or "", row["relationship_id"]))
         for row in ordered[:ALTERNATIVE_CAP]:
             place = locations.get(row["target_symbol_id"]) or {}
+            alt_path = place.get("path")
+            if row["kind"] == "cpp_include" and row["status"] != "unresolved":
+                alt_path = row["target_key"] or None
             alternatives.append(
                 {
                     "repo_id": item["repo_id"],
                     "symbol_id": row["target_symbol_id"],
                     "name": row["target_key"],
-                    "path": place.get("path"),
+                    "path": alt_path,
                     "start_line": place.get("start_line"),
                 }
             )
@@ -670,11 +765,14 @@ def _local_edge(item, row, alternatives: list, locations: dict, sites: dict) -> 
         "path": site_place.get("path") or source_place.get("path"),
         "start_line": site_place.get("start_line") or source_place.get("start_line"),
     }
+    target_path = target_place.get("path")
+    if row["kind"] == "cpp_include" and row["status"] != "unresolved":
+        target_path = row["target_key"] or None
     target = {
         "repo_id": target_repo,
         "symbol_id": row["target_symbol_id"],
         "name": row["target_key"],
-        "path": target_place.get("path"),
+        "path": target_path,
         "start_line": target_place.get("start_line"),
     }
     return {
@@ -1314,7 +1412,90 @@ def _wildcard_pair(site, hits) -> bool:
 
 def _symbol_root(pair) -> dict:
     item, row = pair
-    return {"repo_id": item["repo_id"], "kind": "symbol", "id": row["symbol_id"]}
+    return {
+        "repo_id": item["repo_id"],
+        "kind": "symbol",
+        "id": row["symbol_id"],
+        "path": row["path"],
+    }
+
+
+def _file_root(item, row) -> dict:
+    return {
+        "repo_id": item["repo_id"],
+        "kind": "file",
+        "id": row["path"],
+        "path": row["path"],
+    }
+
+
+def _file_selection(item, row) -> dict:
+    return {
+        "status": "selected",
+        "symbol_id": None,
+        "repo_id": item["repo_id"],
+        "snapshot_id": _meta_get(item["conn"], META_SNAPSHOT),
+        "language": row.get("language") or "",
+        "kind": "file",
+        "name": row["path"],
+        "qualified_name": row["path"],
+        "signature": "",
+        "locations": [
+            {
+                "repo_id": item["repo_id"],
+                "path": row["path"],
+                "role": "file",
+                "start_line": 1,
+                "start_col": 1,
+                "end_line": 1,
+                "end_col": 1,
+            }
+        ],
+        "candidates": [],
+    }
+
+
+def _include_list(relationships: list, unresolved: dict, direction: str, limit: int) -> list[dict]:
+    """Direct (depth 1) includes or included_by summary list, bounded by limit."""
+    out: list[dict] = []
+    buckets = [relationships]
+    if direction == "outgoing":
+        buckets.append(unresolved.get("sites") or [])
+    for bucket in buckets:
+        for edge in bucket:
+            if edge.get("kind") != "cpp_include" or edge.get("depth") != 1:
+                continue
+            if edge.get("traversal") != direction:
+                continue
+            if len(out) >= limit:
+                break
+            if direction == "outgoing":
+                target = edge.get("target") or {}
+                out.append(
+                    {
+                        "path": target.get("path"),
+                        "spec": target.get("name"),
+                        "status": edge["status"],
+                        "rule_id": edge["rule_id"],
+                        "start_line": (edge.get("source") or {}).get("start_line"),
+                        "alternatives": [
+                            alt["path"]
+                            for alt in (edge.get("alternatives") or [])
+                            if alt.get("path")
+                        ],
+                    }
+                )
+            else:
+                source = edge.get("source") or {}
+                out.append(
+                    {
+                        "path": source.get("path"),
+                        "status": edge["status"],
+                        "rule_id": edge["rule_id"],
+                        "start_line": source.get("start_line"),
+                    }
+                )
+    return out
 
 
 def _site_root(item, row) -> dict:
@@ -1635,6 +1816,9 @@ def _fit(body: dict) -> dict:
     _mark_output_budget(body)
     while body.get("relationships") and _report_bytes(body) > OUTPUT_BYTE_CAP:
         body["relationships"].pop()
+    for key in ("includes", "included_by"):
+        while body.get(key) and _report_bytes(body) > OUTPUT_BYTE_CAP:
+            body[key].pop()
     unresolved = body.setdefault("unresolved", {"shown": 0, "omitted": None, "omitted_known": False, "sites": []})
     sites = unresolved.get("sites") or []
     while sites and _report_bytes(body) > OUTPUT_BYTE_CAP:
@@ -1650,6 +1834,10 @@ def _fit(body: dict) -> dict:
     _trim_text_sections(body)
     if _report_bytes(body) > OUTPUT_BYTE_CAP:
         body["relationships"] = []
+        if "includes" in body:
+            body["includes"] = []
+        if "included_by" in body:
+            body["included_by"] = []
         body["unresolved"] = {
             "shown": 0,
             "omitted": None,
