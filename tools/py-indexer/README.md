@@ -213,7 +213,7 @@ Older installs copied `bin/`, `py_indexer/`, `.venv/`, and `index/` into each pr
 
 On init/sync the installer:
 
-1. Ensures the shared application. Compatibility is `0.3.3` plus capability
+1. Ensures the shared application. Compatibility is `0.4.0` plus capability
    `staging-publish`. An installed `0.3.2` application is not reused. The
    installer asks before upgrading it, including when that executable is already
    on `PATH`. `REPO_KIT_TOOL_ASSUME_YES=1` answers that upgrade

@@ -152,7 +152,7 @@ env -u PYTHONPATH HOME="${OLD_HOME}" XDG_DATA_HOME="${OLD_DATA}" \
 python3 - "${TMP}/old-app.json" <<'PY'
 import json, sys
 doc = json.load(open(sys.argv[1], encoding="utf-8"))
-assert doc["compat_version"] == "0.3.3", doc
+assert doc["compat_version"] == "0.4.0", doc
 assert doc["capability"] == "staging-publish", doc
 assert doc["cli_ready"] is True, doc
 PY
@@ -190,8 +190,8 @@ PATH="${PREV_PATH}:/usr/bin:/bin" \
 if grep -q 'reuse     shared py-indexer' "${TMP}/prev-init.out"; then
   bad "0.3.2 on PATH was reused: $(cat "${TMP}/prev-init.out")"
 elif grep -q 'incompatible py-indexer' "${TMP}/prev-init.out" \
-  && grep -q 'Upgrade shared py-indexer to compat 0.3.3?' "${TMP}/prev-init.out"; then
-  ok "0.3.2 on PATH requests the 0.3.3 upgrade"
+  && grep -q 'Upgrade shared py-indexer to compat 0.4.0?' "${TMP}/prev-init.out"; then
+  ok "0.3.2 on PATH requests the 0.4.0 upgrade"
 else
   bad "0.3.2 PATH upgrade prompt missing: $(cat "${TMP}/prev-init.out")"
 fi
@@ -201,8 +201,8 @@ env -u PYTHONPATH HOME="${PREV_HOME}" XDG_DATA_HOME="${PREV_DATA}" \
 python3 - "${TMP}/prev-app.json" <<'PY'
 import json, sys
 doc = json.load(open(sys.argv[1], encoding="utf-8"))
-assert doc["compat_version"] == "0.3.3", doc
-assert doc["version"] == "0.3.3", doc
+assert doc["compat_version"] == "0.4.0", doc
+assert doc["version"] == "0.4.0", doc
 PY
 ok "consented upgrade replaces the 0.3.2 PATH executable in the temp bin"
 
