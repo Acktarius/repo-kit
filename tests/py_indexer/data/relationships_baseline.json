@@ -1,0 +1,7336 @@
+{
+  "test_structural.HandlerBindingTests.test_absolute_qualifier_uses_the_named_namespace::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        5,
+        35,
+        5,
+        41
+      ],
+      "source_symbol_id": "s1_b97b47ada7155a45c03a50a6",
+      "status": "resolved",
+      "target_key": "other::note",
+      "target_symbol_id": "s1_7b3e941b7b2c402496698065"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        15,
+        21,
+        15,
+        37
+      ],
+      "source_symbol_id": "s1_00b1729940d21faa2c6fd84b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        16,
+        13,
+        16,
+        29
+      ],
+      "source_symbol_id": "s1_00b1729940d21faa2c6fd84b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void on_get_height();",
+        "RpcServer::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_896b796473007f726e648ee9",
+      "status": "candidate",
+      "target_key": "cn::RpcServer::on_get_height",
+      "target_symbol_id": "s1_dd8597d04b6811acd997ff93"
+    },
+    {
+      "evidence": [
+        "void on_get_height();",
+        "RpcServer::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_d8cbc590dc8d2af5ca790561",
+      "status": "candidate",
+      "target_key": "other::RpcServer::on_get_height",
+      "target_symbol_id": "s1_b97b47ada7155a45c03a50a6"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        16,
+        25,
+        16,
+        28
+      ],
+      "source_symbol_id": "s1_00b1729940d21faa2c6fd84b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_anonymous_namespace_stays_in_its_file::svc#0": [
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/a.cpp",
+        "call",
+        13,
+        21,
+        13,
+        37
+      ],
+      "source_symbol_id": "s1_3f7e0ff63fe826388d5d0597",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/a.cpp",
+        "call",
+        14,
+        13,
+        14,
+        29
+      ],
+      "source_symbol_id": "s1_3f7e0ff63fe826388d5d0597",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one declaration or definition shares this signature",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_75aad80c9080d267acc1bc18",
+      "status": "ambiguous",
+      "target_key": "<anonymous>::Svc::run",
+      "target_symbol_id": "s1_35b86fa15924197281d7a375"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one declaration or definition shares this signature",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_75aad80c9080d267acc1bc18",
+      "status": "ambiguous",
+      "target_key": "<anonymous>::Svc::run",
+      "target_symbol_id": "s1_6fb6f9c1d73ccd549a2e1d76"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one declaration or definition shares this signature",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_7ff571fc7ea3d20f1fc6173f",
+      "status": "ambiguous",
+      "target_key": "<anonymous>::Svc::run",
+      "target_symbol_id": "s1_35b86fa15924197281d7a375"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one declaration or definition shares this signature",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_7ff571fc7ea3d20f1fc6173f",
+      "status": "ambiguous",
+      "target_key": "<anonymous>::Svc::run",
+      "target_symbol_id": "s1_6fb6f9c1d73ccd549a2e1d76"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/a.cpp",
+        "reference",
+        14,
+        25,
+        14,
+        28
+      ],
+      "source_symbol_id": "s1_3f7e0ff63fe826388d5d0597",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_global_scope_binds_and_missing_scope_does_not::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        4,
+        19,
+        4,
+        25
+      ],
+      "source_symbol_id": "s1_81573b5e3ed75929e5e8147a",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_07dab96879eddedc9f8b5642"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        10,
+        21,
+        10,
+        37
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        11,
+        13,
+        11,
+        29
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_2697d6e7e1b10599950a4502",
+      "status": "candidate",
+      "target_key": "Svc::run",
+      "target_symbol_id": "s1_81573b5e3ed75929e5e8147a"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/svc.cpp",
+        "reference",
+        11,
+        25,
+        11,
+        28
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_header_overload_and_duplicate_definitions_stop::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        3,
+        19,
+        3,
+        25
+      ],
+      "source_symbol_id": "s1_81573b5e3ed75929e5e8147a",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_07dab96879eddedc9f8b5642"
+    },
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        5,
+        19,
+        5,
+        25
+      ],
+      "source_symbol_id": "s1_32647b1b0b5e2edf75d5f74e",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_07dab96879eddedc9f8b5642"
+    },
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        6,
+        19,
+        6,
+        25
+      ],
+      "source_symbol_id": "s1_bcd36884b961297a26a7a4e3",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_07dab96879eddedc9f8b5642"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        14,
+        21,
+        14,
+        37
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        15,
+        3,
+        15,
+        19
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "dups.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/svc.cpp",
+        "call",
+        16,
+        3,
+        16,
+        17
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Dup::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one declaration or definition shares this signature",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_b03183e0c9ec2a03162ad645",
+      "status": "ambiguous",
+      "target_key": "Dup::run",
+      "target_symbol_id": "s1_32647b1b0b5e2edf75d5f74e"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Dup::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one declaration or definition shares this signature",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_b03183e0c9ec2a03162ad645",
+      "status": "ambiguous",
+      "target_key": "Dup::run",
+      "target_symbol_id": "s1_bcd36884b961297a26a7a4e3"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_249a7bb3133eca9f6b708d1e",
+      "status": "candidate",
+      "target_key": "Svc::run",
+      "target_symbol_id": "s1_81573b5e3ed75929e5e8147a"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/svc.cpp",
+        "reference",
+        15,
+        15,
+        15,
+        18
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/svc.cpp",
+        "reference",
+        16,
+        13,
+        16,
+        16
+      ],
+      "source_symbol_id": "s1_d3575c62b353f560f86bdff1",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_inner_class_hides_outer_and_missing_member_stays_unresolved::svc#0": [
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        13,
+        21,
+        13,
+        37
+      ],
+      "source_symbol_id": "s1_f4c0a650adcfec4567c810e9",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        14,
+        13,
+        14,
+        29
+      ],
+      "source_symbol_id": "s1_f4c0a650adcfec4567c810e9",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        24,
+        21,
+        24,
+        37
+      ],
+      "source_symbol_id": "s1_54ccfb8b648ea15cdf60247d",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "other.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        25,
+        13,
+        25,
+        28
+      ],
+      "source_symbol_id": "s1_54ccfb8b648ea15cdf60247d",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_99b1cda3e5825d80c2c52552",
+      "status": "candidate",
+      "target_key": "outer::inner::Svc::run",
+      "target_symbol_id": "s1_ff525f776d40513c517ad951"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_cb3dc0c834a5330f6290f02b",
+      "status": "candidate",
+      "target_key": "outer::Svc::run",
+      "target_symbol_id": "s1_24b5292e8290bbce15a3f32f"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        14,
+        25,
+        14,
+        28
+      ],
+      "source_symbol_id": "s1_f4c0a650adcfec4567c810e9",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        25,
+        24,
+        25,
+        27
+      ],
+      "source_symbol_id": "s1_54ccfb8b648ea15cdf60247d",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_namespace_pointer_traverses_definition_and_keeps_http_candidate::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        10,
+        52,
+        10,
+        58
+      ],
+      "source_symbol_id": "s1_09f2c5115b0dab4d1dfca116",
+      "status": "resolved",
+      "target_key": "cn::note",
+      "target_symbol_id": "s1_8ab0bd4cda555fe68a54400d"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        16,
+        21,
+        16,
+        37
+      ],
+      "source_symbol_id": "s1_00b1729940d21faa2c6fd84b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        17,
+        13,
+        17,
+        29
+      ],
+      "source_symbol_id": "s1_00b1729940d21faa2c6fd84b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "bool on_get_height(const Req& req, Resp& res);",
+        "RpcServer::on_get_height(const Req&, Resp&)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_114f28f5ecd150e52591445a",
+      "status": "candidate",
+      "target_key": "cn::RpcServer::on_get_height",
+      "target_symbol_id": "s1_09f2c5115b0dab4d1dfca116"
+    },
+    {
+      "evidence": [
+        "bool on_get_height();",
+        "RpcServer::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_d8cbc590dc8d2af5ca790561",
+      "status": "candidate",
+      "target_key": "other::RpcServer::on_get_height",
+      "target_symbol_id": "s1_b97b47ada7155a45c03a50a6"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        17,
+        25,
+        17,
+        28
+      ],
+      "source_symbol_id": "s1_00b1729940d21faa2c6fd84b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_namespace_pointer_traverses_definition_and_keeps_http_candidate::web#0": [
+    {
+      "evidence": [
+        "normalizeNodeUrl(nodeUrl)",
+        "function normalizeNodeUrl(url: string): string"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        9,
+        22,
+        9,
+        47
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "resolved",
+      "target_key": "normalizeNodeUrl",
+      "target_symbol_id": "s1_fbb468ccd9f4ef71483d0b12"
+    },
+    {
+      "evidence": [
+        "url.trim()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        3,
+        19,
+        3,
+        29
+      ],
+      "source_symbol_id": "s1_fbb468ccd9f4ef71483d0b12",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "trimmed.endsWith(\"/\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        5,
+        10,
+        5,
+        31
+      ],
+      "source_symbol_id": "s1_fbb468ccd9f4ef71483d0b12",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "reference",
+        9,
+        39,
+        9,
+        46
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_parameter_names_pair_and_qualifiers_do_not::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/box.cpp",
+        "call",
+        9,
+        40,
+        9,
+        46
+      ],
+      "source_symbol_id": "s1_2a41c13bf1a5047d20036463",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_899c7313060a0a5627c347e6"
+    },
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/box.cpp",
+        "call",
+        10,
+        51,
+        10,
+        57
+      ],
+      "source_symbol_id": "s1_922f6c1447735b5a5c8fd237",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_899c7313060a0a5627c347e6"
+    },
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/box.cpp",
+        "call",
+        11,
+        19,
+        11,
+        25
+      ],
+      "source_symbol_id": "s1_d5f85f8df601d4b1a06ee7e0",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_899c7313060a0a5627c347e6"
+    },
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/box.cpp",
+        "call",
+        12,
+        25,
+        12,
+        31
+      ],
+      "source_symbol_id": "s1_ae01ee43e07a31979ca0a555",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_899c7313060a0a5627c347e6"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/box.cpp",
+        "call",
+        20,
+        21,
+        20,
+        37
+      ],
+      "source_symbol_id": "s1_2fb2f788547dff3ff032d0c8",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/box.cpp",
+        "call",
+        21,
+        13,
+        21,
+        29
+      ],
+      "source_symbol_id": "s1_2fb2f788547dff3ff032d0c8",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void run() const;",
+        "Box::run() const"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_2b2f919bf37446b925523278",
+      "status": "candidate",
+      "target_key": "Box::run",
+      "target_symbol_id": "s1_ae01ee43e07a31979ca0a555"
+    },
+    {
+      "evidence": [
+        "void unnamed(const int&, char*);",
+        "Box::unnamed(const int& value, char* text)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_5e3dbcb690a9019bfd77d6b9",
+      "status": "candidate",
+      "target_key": "Box::unnamed",
+      "target_symbol_id": "s1_922f6c1447735b5a5c8fd237"
+    },
+    {
+      "evidence": [
+        "void take(void (*cb)(int x));",
+        "Box::take(void (*cb)(int name))"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_b483ecee029d3416c3b2b05c",
+      "status": "candidate",
+      "target_key": "Box::take",
+      "target_symbol_id": "s1_2a41c13bf1a5047d20036463"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Box::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_d3cd84251584af0388275d41",
+      "status": "candidate",
+      "target_key": "Box::run",
+      "target_symbol_id": "s1_d5f85f8df601d4b1a06ee7e0"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/box.cpp",
+        "reference",
+        21,
+        25,
+        21,
+        28
+      ],
+      "source_symbol_id": "s1_2fb2f788547dff3ff032d0c8",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HandlerBindingTests.test_qualified_calls_follow_scope_and_exact_components::svc#0": [
+    {
+      "evidence": [
+        "n::run(1)",
+        "void run(char);"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "several overloads match the call arity",
+      "rule_id": "bind.arity",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        21,
+        20,
+        21,
+        29
+      ],
+      "source_symbol_id": "s1_d56ca4eab63aa53f14c69f73",
+      "status": "ambiguous",
+      "target_key": "n::run",
+      "target_symbol_id": "s1_108ae1479b95ed89ac1b266d"
+    },
+    {
+      "evidence": [
+        "n::run(1)",
+        "void run(int);"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "several overloads match the call arity",
+      "rule_id": "bind.arity",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        21,
+        20,
+        21,
+        29
+      ],
+      "source_symbol_id": "s1_d56ca4eab63aa53f14c69f73",
+      "status": "ambiguous",
+      "target_key": "n::run",
+      "target_symbol_id": "s1_6fe8d98be77abe1514710453"
+    },
+    {
+      "evidence": [
+        "::inner::run()",
+        "run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "absolute qualified name",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        7,
+        19,
+        7,
+        33
+      ],
+      "source_symbol_id": "s1_da4e2de000b642c3aa074759",
+      "status": "resolved",
+      "target_key": "inner::run",
+      "target_symbol_id": "s1_f472e3bacd445c9a73763cb8"
+    },
+    {
+      "evidence": [
+        "inner::run()",
+        "run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "lexical qualified name",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        5,
+        19,
+        5,
+        31
+      ],
+      "source_symbol_id": "s1_fd8439bf03d3dde0bf5a3ba9",
+      "status": "resolved",
+      "target_key": "outer::inner::run",
+      "target_symbol_id": "s1_539c4f1932f84ac0b00724f5"
+    },
+    {
+      "evidence": [
+        "Svc::run()",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "lexical qualified name",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        12,
+        18,
+        12,
+        28
+      ],
+      "source_symbol_id": "s1_3835f224610fe88dc3d4333d",
+      "status": "resolved",
+      "target_key": "Svc::run",
+      "target_symbol_id": "s1_c07ade9eb22819963ea5a6a0"
+    },
+    {
+      "evidence": [
+        "Pair::run(1)",
+        "Pair::run(int)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "lexical qualified name",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        25,
+        20,
+        25,
+        32
+      ],
+      "source_symbol_id": "s1_3d3183af8c2979b10865c311",
+      "status": "resolved",
+      "target_key": "Pair::run",
+      "target_symbol_id": "s1_0996225e726622fcad4b53ab"
+    },
+    {
+      "evidence": [
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is in this scope but the member is not",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        16,
+        18,
+        16,
+        28
+      ],
+      "source_symbol_id": "s1_3504ef575fc6ec2071664329",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Alias::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/q.cpp",
+        "call",
+        26,
+        21,
+        26,
+        33
+      ],
+      "source_symbol_id": "s1_9f943baa9761952bbfec2830",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void run(int);",
+        "Pair::run(int)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_aeed6028178a6aee362385a0",
+      "status": "candidate",
+      "target_key": "Pair::run",
+      "target_symbol_id": "s1_0996225e726622fcad4b53ab"
+    },
+    {
+      "evidence": [
+        "void stop();",
+        "Svc::stop()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_bcd675def06b3633d76cfc82",
+      "status": "candidate",
+      "target_key": "box::Svc::stop",
+      "target_symbol_id": "s1_2a52246e403459d855cc1cf4"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "OtherSvc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_cc777432697fb73e4d84281a",
+      "status": "candidate",
+      "target_key": "OtherSvc::run",
+      "target_symbol_id": "s1_84c5d77d3aab8c56e7c5aa81"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Svc::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_ea7e142dc66a7308042cb354",
+      "status": "candidate",
+      "target_key": "Svc::run",
+      "target_symbol_id": "s1_c07ade9eb22819963ea5a6a0"
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_changed_import_drops_suffix_without_rereading_client::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        7,
+        29,
+        7,
+        35
+      ],
+      "source_symbol_id": "s1_47b21281b058078225e45d39",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_2a12ef63da228987cb4b8c06"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        16,
+        21,
+        16,
+        37
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        17,
+        13,
+        17,
+        29
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "bool on_other();",
+        "Svc::on_other()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_01dda3d4087f53e65bd624d9",
+      "status": "candidate",
+      "target_key": "Svc::on_other",
+      "target_symbol_id": "s1_d82abb047eec4b7c3ff27703"
+    },
+    {
+      "evidence": [
+        "bool on_get_height();",
+        "Svc::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_1a32dfb95f1fb9b4e2b8fd47",
+      "status": "candidate",
+      "target_key": "Svc::on_get_height",
+      "target_symbol_id": "s1_47b21281b058078225e45d39"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        17,
+        25,
+        17,
+        28
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_changed_import_drops_suffix_without_rereading_client::web#0": [
+    {
+      "evidence": [
+        "normalizeNodeUrl(nodeUrl)",
+        "function normalizeNodeUrl(url: string): string"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "unique name is not a scope, import, or qualified binding",
+      "rule_id": "name.unique",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        4,
+        22,
+        4,
+        47
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "candidate",
+      "target_key": "normalizeNodeUrl",
+      "target_symbol_id": "s1_de044d2a05751b10441775cc"
+    },
+    {
+      "evidence": [
+        "url.trim()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/norm.ts",
+        "call",
+        3,
+        19,
+        3,
+        29
+      ],
+      "source_symbol_id": "s1_de044d2a05751b10441775cc",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "trimmed.endsWith(\"/\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/norm.ts",
+        "call",
+        5,
+        10,
+        5,
+        31
+      ],
+      "source_symbol_id": "s1_de044d2a05751b10441775cc",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "reference",
+        4,
+        39,
+        4,
+        46
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_changed_import_drops_suffix_without_rereading_client::web#1": [
+    {
+      "evidence": [
+        "normalizeNodeUrl(nodeUrl)",
+        "function normalizeNodeUrl(url: string): string"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "unique name is not a scope, import, or qualified binding",
+      "rule_id": "name.unique",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        4,
+        22,
+        4,
+        47
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "candidate",
+      "target_key": "normalizeNodeUrl",
+      "target_symbol_id": "s1_de044d2a05751b10441775cc"
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "reference",
+        4,
+        39,
+        4,
+        46
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_conditional_suffix_reaches_handler_without_storing_full_path::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        7,
+        29,
+        7,
+        35
+      ],
+      "source_symbol_id": "s1_47b21281b058078225e45d39",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_2a12ef63da228987cb4b8c06"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        16,
+        21,
+        16,
+        37
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        17,
+        13,
+        17,
+        29
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "bool on_other();",
+        "Svc::on_other()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_01dda3d4087f53e65bd624d9",
+      "status": "candidate",
+      "target_key": "Svc::on_other",
+      "target_symbol_id": "s1_d82abb047eec4b7c3ff27703"
+    },
+    {
+      "evidence": [
+        "bool on_get_height();",
+        "Svc::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_1a32dfb95f1fb9b4e2b8fd47",
+      "status": "candidate",
+      "target_key": "Svc::on_get_height",
+      "target_symbol_id": "s1_47b21281b058078225e45d39"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        17,
+        25,
+        17,
+        28
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_conditional_suffix_reaches_handler_without_storing_full_path::web#0": [
+    {
+      "evidence": [
+        "normalizeNodeUrl(nodeUrl)",
+        "function normalizeNodeUrl(url: string): string"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        9,
+        22,
+        9,
+        47
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "resolved",
+      "target_key": "normalizeNodeUrl",
+      "target_symbol_id": "s1_fbb468ccd9f4ef71483d0b12"
+    },
+    {
+      "evidence": [
+        "keep(nodeUrl)",
+        "function keep(url: string): string"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/empty.ts",
+        "call",
+        7,
+        16,
+        7,
+        29
+      ],
+      "source_symbol_id": "s1_9f29c7bc5a192958100156a6",
+      "status": "resolved",
+      "target_key": "keep",
+      "target_symbol_id": "s1_351046e29210d6c324f33d38"
+    },
+    {
+      "evidence": [
+        "url.trim()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        3,
+        19,
+        3,
+        29
+      ],
+      "source_symbol_id": "s1_fbb468ccd9f4ef71483d0b12",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "trimmed.endsWith(\"/\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        5,
+        10,
+        5,
+        31
+      ],
+      "source_symbol_id": "s1_fbb468ccd9f4ef71483d0b12",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "reference",
+        9,
+        39,
+        9,
+        46
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/empty.ts",
+        "reference",
+        7,
+        21,
+        7,
+        28
+      ],
+      "source_symbol_id": "s1_9f29c7bc5a192958100156a6",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_exclusion_and_escape_do_not_supply_a_normalizer::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        7,
+        29,
+        7,
+        35
+      ],
+      "source_symbol_id": "s1_47b21281b058078225e45d39",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_2a12ef63da228987cb4b8c06"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        16,
+        21,
+        16,
+        37
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        17,
+        13,
+        17,
+        29
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "bool on_other();",
+        "Svc::on_other()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_01dda3d4087f53e65bd624d9",
+      "status": "candidate",
+      "target_key": "Svc::on_other",
+      "target_symbol_id": "s1_d82abb047eec4b7c3ff27703"
+    },
+    {
+      "evidence": [
+        "bool on_get_height();",
+        "Svc::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_1a32dfb95f1fb9b4e2b8fd47",
+      "status": "candidate",
+      "target_key": "Svc::on_get_height",
+      "target_symbol_id": "s1_47b21281b058078225e45d39"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        17,
+        25,
+        17,
+        28
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_exclusion_and_escape_do_not_supply_a_normalizer::web#0": [
+    {
+      "evidence": [
+        "joinUrl(nodeUrl)",
+        "function joinUrl(url: string): string"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "unique name is not a scope, import, or qualified binding",
+      "rule_id": "name.unique",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        6,
+        18,
+        6,
+        34
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "candidate",
+      "target_key": "joinUrl",
+      "target_symbol_id": "s1_966df98f065921a2b65940cc"
+    },
+    {
+      "evidence": [
+        "normalizeNodeUrl(nodeUrl)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        5,
+        22,
+        5,
+        47
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "url.trim()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "outside.ts",
+        "call",
+        3,
+        19,
+        3,
+        29
+      ],
+      "source_symbol_id": "s1_966df98f065921a2b65940cc",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "trimmed.endsWith(\"/\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "outside.ts",
+        "call",
+        5,
+        10,
+        5,
+        31
+      ],
+      "source_symbol_id": "s1_966df98f065921a2b65940cc",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "reference",
+        5,
+        39,
+        5,
+        46
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "reference",
+        6,
+        26,
+        6,
+        33
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_literal_suffix_keeps_prefix_base_uncertain::svc#0": [
+    {
+      "evidence": [
+        "note()",
+        "note()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        7,
+        29,
+        7,
+        35
+      ],
+      "source_symbol_id": "s1_47b21281b058078225e45d39",
+      "status": "resolved",
+      "target_key": "note",
+      "target_symbol_id": "s1_2a12ef63da228987cb4b8c06"
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        16,
+        21,
+        16,
+        37
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        17,
+        13,
+        17,
+        29
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "bool on_other();",
+        "Svc::on_other()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_01dda3d4087f53e65bd624d9",
+      "status": "candidate",
+      "target_key": "Svc::on_other",
+      "target_symbol_id": "s1_d82abb047eec4b7c3ff27703"
+    },
+    {
+      "evidence": [
+        "bool on_get_height();",
+        "Svc::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_1a32dfb95f1fb9b4e2b8fd47",
+      "status": "candidate",
+      "target_key": "Svc::on_get_height",
+      "target_symbol_id": "s1_47b21281b058078225e45d39"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        17,
+        25,
+        17,
+        28
+      ],
+      "source_symbol_id": "s1_df181874b28de1cae5a24197",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_literal_suffix_keeps_prefix_base_uncertain::web#0": [],
+  "test_structural.HttpSuffixFixtureTests.test_two_http_tables_stop_expansion::svc#0": [
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        13,
+        21,
+        13,
+        37
+      ],
+      "source_symbol_id": "s1_d44ea3e445f09b56cd0422ba",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "routes.find(url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        14,
+        13,
+        14,
+        29
+      ],
+      "source_symbol_id": "s1_d44ea3e445f09b56cd0422ba",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "extra.find(request.getUrl())"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        15,
+        15,
+        15,
+        43
+      ],
+      "source_symbol_id": "s1_d44ea3e445f09b56cd0422ba",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "request.getUrl()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        15,
+        26,
+        15,
+        42
+      ],
+      "source_symbol_id": "s1_d44ea3e445f09b56cd0422ba",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "bool on_get_height();",
+        "Svc::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_1a32dfb95f1fb9b4e2b8fd47",
+      "status": "candidate",
+      "target_key": "Svc::on_get_height",
+      "target_symbol_id": "s1_47b21281b058078225e45d39"
+    },
+    {
+      "evidence": [
+        "bool on_get_height();",
+        "Other::on_get_height()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_26a11b208576a6c6684b1a46",
+      "status": "candidate",
+      "target_key": "Other::on_get_height",
+      "target_symbol_id": "s1_394dbd0fd4c111157a321bcf"
+    },
+    {
+      "evidence": [
+        "url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        14,
+        25,
+        14,
+        28
+      ],
+      "source_symbol_id": "s1_d44ea3e445f09b56cd0422ba",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_two_http_tables_stop_expansion::web#0": [
+    {
+      "evidence": [
+        "normalizeNodeUrl(nodeUrl)",
+        "function normalizeNodeUrl(url: string): string"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        9,
+        22,
+        9,
+        47
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "resolved",
+      "target_key": "normalizeNodeUrl",
+      "target_symbol_id": "s1_fbb468ccd9f4ef71483d0b12"
+    },
+    {
+      "evidence": [
+        "url.trim()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        3,
+        19,
+        3,
+        29
+      ],
+      "source_symbol_id": "s1_fbb468ccd9f4ef71483d0b12",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "trimmed.endsWith(\"/\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "call",
+        5,
+        10,
+        5,
+        31
+      ],
+      "source_symbol_id": "s1_fbb468ccd9f4ef71483d0b12",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "nodeUrl"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client.ts",
+        "reference",
+        9,
+        39,
+        9,
+        46
+      ],
+      "source_symbol_id": "s1_1537dd7fadc6a56df0be4933",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_unrelated_slash_dispatch_is_not_an_http_route::svc#0": [
+    {
+      "evidence": [
+        "commands.find(command)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/rpc.cpp",
+        "call",
+        7,
+        13,
+        7,
+        35
+      ],
+      "source_symbol_id": "s1_a2e133d1f31831baef7aeb91",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "command"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/rpc.cpp",
+        "reference",
+        7,
+        27,
+        7,
+        34
+      ],
+      "source_symbol_id": "s1_a2e133d1f31831baef7aeb91",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.HttpSuffixFixtureTests.test_unrelated_slash_dispatch_is_not_an_http_route::web#0": [],
+  "test_structural.StructuralGrammarTests.test_cross_repo_http_chain_and_limits::svc#0": [
+    {
+      "evidence": [
+        "helper(id)",
+        "helper(int id)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/pool.cpp",
+        "call",
+        3,
+        29,
+        3,
+        39
+      ],
+      "source_symbol_id": "s1_e301b98a013b61381bc940d7",
+      "status": "resolved",
+      "target_key": "app::helper",
+      "target_symbol_id": "s1_dd9240159f455837ee12ea8c"
+    },
+    {
+      "evidence": [
+        "run()",
+        "run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/pool.cpp",
+        "call",
+        5,
+        14,
+        5,
+        19
+      ],
+      "source_symbol_id": "s1_47b123560ecae7b5093e838d",
+      "status": "resolved",
+      "target_key": "app::run",
+      "target_symbol_id": "s1_47b123560ecae7b5093e838d"
+    },
+    {
+      "evidence": [
+        "void update(int id);",
+        "Pool::update(int id)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_13ab13e124b963509181c0f2",
+      "status": "candidate",
+      "target_key": "app::Pool::update",
+      "target_symbol_id": "s1_e301b98a013b61381bc940d7"
+    },
+    {
+      "evidence": [
+        "helper",
+        "helper(int id)"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/pool.cpp",
+        "reference",
+        3,
+        50,
+        3,
+        56
+      ],
+      "source_symbol_id": "s1_e301b98a013b61381bc940d7",
+      "status": "resolved",
+      "target_key": "app::helper",
+      "target_symbol_id": "s1_dd9240159f455837ee12ea8c"
+    },
+    {
+      "evidence": [
+        "id"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/pool.cpp",
+        "reference",
+        3,
+        36,
+        3,
+        38
+      ],
+      "source_symbol_id": "s1_e301b98a013b61381bc940d7",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "helper"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/pool.cpp",
+        "reference",
+        7,
+        42,
+        7,
+        48
+      ],
+      "source_symbol_id": "s1_e490fb490405df38302b3f2a",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.StructuralGrammarTests.test_cross_repo_http_chain_and_limits::web#0": [
+    {
+      "evidence": [
+        "cache.get(id)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        3,
+        3,
+        3,
+        16
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "map.get(\"/pool/update\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        4,
+        3,
+        4,
+        26
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "id"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "reference",
+        3,
+        13,
+        3,
+        15
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.StructuralGrammarTests.test_cross_repo_http_chain_and_limits::web#1": [
+    {
+      "evidence": [
+        "cache.get(id)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        3,
+        3,
+        3,
+        16
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "map.get(\"/pool/update\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        4,
+        3,
+        4,
+        26
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "id"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "reference",
+        3,
+        13,
+        3,
+        15
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.StructuralGrammarTests.test_cross_repo_http_chain_and_limits::web#2": [
+    {
+      "evidence": [
+        "cache.get(id)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        3,
+        3,
+        3,
+        16
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "map.get(\"/pool/update\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        4,
+        3,
+        4,
+        26
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "id"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "reference",
+        3,
+        13,
+        3,
+        15
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural.StructuralGrammarTests.test_ts_awaited_generic_calls_unwrap_callee::web#0": [
+    {
+      "evidence": [
+        "await foo<number>(1)",
+        "function foo<T>(x: T): Promise<T>"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/awaited_generic.ts",
+        "call",
+        11,
+        3,
+        11,
+        23
+      ],
+      "source_symbol_id": "s1_984ececcef30e4b4b5401ab5",
+      "status": "resolved",
+      "target_key": "foo",
+      "target_symbol_id": "s1_67fb93871da4eab67c40b2d9"
+    },
+    {
+      "evidence": [
+        "foo(1)",
+        "function foo<T>(x: T): Promise<T>"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/awaited_generic.ts",
+        "call",
+        12,
+        3,
+        12,
+        9
+      ],
+      "source_symbol_id": "s1_984ececcef30e4b4b5401ab5",
+      "status": "resolved",
+      "target_key": "foo",
+      "target_symbol_id": "s1_67fb93871da4eab67c40b2d9"
+    },
+    {
+      "evidence": [
+        "cache.get(id)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        3,
+        3,
+        3,
+        16
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "map.get(\"/pool/update\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "call",
+        4,
+        3,
+        4,
+        26
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Promise.resolve(x)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/awaited_generic.ts",
+        "call",
+        4,
+        10,
+        4,
+        28
+      ],
+      "source_symbol_id": "s1_67fb93871da4eab67c40b2d9",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "await api.get<Resp>(\"/api/z\")"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/awaited_generic.ts",
+        "call",
+        10,
+        3,
+        10,
+        32
+      ],
+      "source_symbol_id": "s1_984ececcef30e4b4b5401ab5",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "id"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/api.ts",
+        "reference",
+        3,
+        13,
+        3,
+        15
+      ],
+      "source_symbol_id": "s1_8d6f32dc8f530540f88491cd",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "x"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/awaited_generic.ts",
+        "reference",
+        4,
+        26,
+        4,
+        27
+      ],
+      "source_symbol_id": "s1_67fb93871da4eab67c40b2d9",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_cpp_ext.CppIncludeGraphTests.test_include_resolution_modes_and_context_awareness::core#0": [
+    {
+      "evidence": [
+        "static void run();",
+        "Core::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_7115f31397ef27f8125cf36f",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::run",
+      "target_symbol_id": "s1_fd26354aad863a8952f0c710"
+    },
+    {
+      "evidence": [
+        "int helper();",
+        "helper()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_e6d976f7af48eeb8dca84c65",
+      "status": "candidate",
+      "target_key": "Common::helper",
+      "target_symbol_id": "s1_368546fd4e3ba7d0ed4a06a6"
+    },
+    {
+      "evidence": [
+        "#include \"Dup.h\"",
+        "src/Alpha/Dup.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "several indexed files share this include suffix",
+      "rule_id": "cpp.include.suffix",
+      "source_site": [
+        "src/CryptoNoteCore/Core.h",
+        "include",
+        6,
+        1,
+        7,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "ambiguous",
+      "target_key": "src/Alpha/Dup.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Dup.h\"",
+        "src/Beta/Dup.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "several indexed files share this include suffix",
+      "rule_id": "cpp.include.suffix",
+      "source_site": [
+        "src/CryptoNoteCore/Core.h",
+        "include",
+        6,
+        1,
+        7,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "ambiguous",
+      "target_key": "src/Beta/Dup.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Common/Util.h\"",
+        "src/Common/Util.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "unique indexed path suffix match",
+      "rule_id": "cpp.include.suffix",
+      "source_site": [
+        "src/CryptoNoteCore/Core.h",
+        "include",
+        5,
+        1,
+        6,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "candidate",
+      "target_key": "src/Common/Util.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Util.inl\"",
+        "src/Common/Util.inl"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/Common/Util.h",
+        "include",
+        3,
+        1,
+        4,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/Common/Util.inl",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/CryptoNoteCore/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Core.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"../Common/Util.h\"",
+        "src/Common/Util.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "include",
+        3,
+        1,
+        4,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/Common/Util.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include <vector>"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "header is not an indexed file",
+      "rule_id": "cpp.include.extern",
+      "source_site": [
+        "src/CryptoNoteCore/Core.h",
+        "include",
+        3,
+        1,
+        4,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "unresolved",
+      "target_key": "vector",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include <boost/x.hpp>"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "header is not an indexed file",
+      "rule_id": "cpp.include.extern",
+      "source_site": [
+        "src/CryptoNoteCore/Core.h",
+        "include",
+        4,
+        1,
+        5,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "unresolved",
+      "target_key": "boost/x.hpp",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_cpp_ext.CppInheritanceAndOverridesTests.test_inheritance_multiple_virtual_template_base_and_unresolved::core#0": [
+    {
+      "evidence": [
+        "T()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/CryptoNoteCore/Interfaces.h",
+        "call",
+        20,
+        29,
+        20,
+        32
+      ],
+      "source_symbol_id": "s1_1dab2ab7c02549fd0d66d6ef",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "void nonVirtual(int x);",
+        "D::nonVirtual(int x)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_36ae8cb29a56cc342f5a2678",
+      "status": "candidate",
+      "target_key": "D::nonVirtual",
+      "target_symbol_id": "s1_834bcbc89fc47edcea7172f3"
+    },
+    {
+      "evidence": [
+        "void start() override;",
+        "D::start()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_8812958799645813f933a1f1",
+      "status": "candidate",
+      "target_key": "D::start",
+      "target_symbol_id": "s1_e9c66f752b0435900d5af9b1"
+    },
+    {
+      "evidence": [
+        "#include \"Derived.h\"",
+        "src/CryptoNoteCore/Derived.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Derived.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Derived.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Interfaces.h\"",
+        "src/CryptoNoteCore/Interfaces.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Derived.h",
+        "include",
+        3,
+        1,
+        4,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Interfaces.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "private virtual Base",
+        "CryptoNote::Base"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "private virtual inheritance from CryptoNote::Base",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/CryptoNoteCore/Derived.h",
+        "cpp_base",
+        7,
+        41,
+        7,
+        45
+      ],
+      "source_symbol_id": "s1_ff26306c3f941421ad09248b",
+      "status": "resolved",
+      "target_key": "CryptoNote::Base",
+      "target_symbol_id": "s1_309d043603919b6e7bc79d8e"
+    },
+    {
+      "evidence": [
+        "public ICore",
+        "CryptoNote::ICore"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from CryptoNote::ICore",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/CryptoNoteCore/Derived.h",
+        "cpp_base",
+        7,
+        18,
+        7,
+        23
+      ],
+      "source_symbol_id": "s1_ff26306c3f941421ad09248b",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore",
+      "target_symbol_id": "s1_a66e0d0c3f46dd2894b8182d"
+    },
+    {
+      "evidence": [
+        "public ICore",
+        "CryptoNote::ICore"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from CryptoNote::ICore",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/CryptoNoteCore/Derived.h",
+        "cpp_base",
+        14,
+        20,
+        14,
+        25
+      ],
+      "source_symbol_id": "s1_6a701598c17bf22f7103075d",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore",
+      "target_symbol_id": "s1_a66e0d0c3f46dd2894b8182d"
+    },
+    {
+      "evidence": [
+        "public TBase<int>",
+        "CryptoNote::TBase"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from CryptoNote::TBase",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/CryptoNoteCore/Derived.h",
+        "cpp_base",
+        25,
+        25,
+        25,
+        35
+      ],
+      "source_symbol_id": "s1_9c7f1bd2c5e74e0e9916edbf",
+      "status": "resolved",
+      "target_key": "CryptoNote::TBase",
+      "target_symbol_id": "s1_bbbbce7a481658592e2f6f99"
+    },
+    {
+      "evidence": [
+        "public Mid",
+        "Mid"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from Mid",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/CryptoNoteCore/Derived.h",
+        "cpp_base",
+        19,
+        21,
+        19,
+        24
+      ],
+      "source_symbol_id": "s1_d2a480d7830b9e46d7c71cbd",
+      "status": "resolved",
+      "target_key": "Mid",
+      "target_symbol_id": "s1_6a701598c17bf22f7103075d"
+    },
+    {
+      "evidence": [
+        "void nonVirtual(int x);",
+        "void nonVirtual(int x);"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "same signature as non-virtual CryptoNote::ICore::nonVirtual; name hiding is possible",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_36ae8cb29a56cc342f5a2678",
+      "status": "candidate",
+      "target_key": "CryptoNote::ICore::nonVirtual",
+      "target_symbol_id": "s1_e2c14c201ce149bd7758cfc6"
+    },
+    {
+      "evidence": [
+        "void start() override;",
+        "virtual void start() = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::start",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_8812958799645813f933a1f1",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::start",
+      "target_symbol_id": "s1_77c3c5dbb6804f945633cc63"
+    },
+    {
+      "evidence": [
+        "start() override",
+        "virtual void start() = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::start",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_8b2d760f1843c9e1ca935990",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::start",
+      "target_symbol_id": "s1_77c3c5dbb6804f945633cc63"
+    },
+    {
+      "evidence": [
+        "stop() override",
+        "stop()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::stop",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_7c5975689863749700e935da",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::stop",
+      "target_symbol_id": "s1_fa4be7beda1fbce161cba633"
+    },
+    {
+      "evidence": [
+        "start() override",
+        "start() override"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method Mid::start",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_111591c385e6fe3aa4c74703",
+      "status": "resolved",
+      "target_key": "Mid::start",
+      "target_symbol_id": "s1_8b2d760f1843c9e1ca935990"
+    }
+  ],
+  "test_structural_cpp_ext.CppInheritanceAndOverridesTests.test_override_walks_up_to_three_levels_and_stops::core#0": [
+    {
+      "evidence": [
+        "public L1",
+        "L1"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from L1",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/Chain.h",
+        "cpp_base",
+        8,
+        19,
+        8,
+        21
+      ],
+      "source_symbol_id": "s1_9c2bca16c7a0b059cd6dad99",
+      "status": "resolved",
+      "target_key": "L1",
+      "target_symbol_id": "s1_c24550c85bb87bf9739119b6"
+    },
+    {
+      "evidence": [
+        "public L2",
+        "L2"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from L2",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/Chain.h",
+        "cpp_base",
+        9,
+        19,
+        9,
+        21
+      ],
+      "source_symbol_id": "s1_2b46c5da4a3ffa75be39308c",
+      "status": "resolved",
+      "target_key": "L2",
+      "target_symbol_id": "s1_9c2bca16c7a0b059cd6dad99"
+    },
+    {
+      "evidence": [
+        "public L3",
+        "L3"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from L3",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/Chain.h",
+        "cpp_base",
+        13,
+        19,
+        13,
+        21
+      ],
+      "source_symbol_id": "s1_dc6c983ea2c65dd3cc9841eb",
+      "status": "resolved",
+      "target_key": "L3",
+      "target_symbol_id": "s1_2b46c5da4a3ffa75be39308c"
+    },
+    {
+      "evidence": [
+        "public Root",
+        "Root"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from Root",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/Chain.h",
+        "cpp_base",
+        7,
+        19,
+        7,
+        23
+      ],
+      "source_symbol_id": "s1_c24550c85bb87bf9739119b6",
+      "status": "resolved",
+      "target_key": "Root",
+      "target_symbol_id": "s1_d9e661d3e968869e64363e5a"
+    },
+    {
+      "evidence": [
+        "tick() override",
+        "tick() override"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method L3::tick",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_622d28a812557963beee40d9",
+      "status": "resolved",
+      "target_key": "L3::tick",
+      "target_symbol_id": "s1_73cb5a0fc86984e9171b4b2b"
+    },
+    {
+      "evidence": [
+        "tick() override",
+        "virtual void tick() = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method Root::tick",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_73cb5a0fc86984e9171b4b2b",
+      "status": "resolved",
+      "target_key": "Root::tick",
+      "target_symbol_id": "s1_8dcb172c66e3449722c5c84e"
+    }
+  ],
+  "test_structural_cpp_ext.CppOutOfLineUsingTests.test_ambiguous_using_directives_for_out_of_line_owner::core#0": [
+    {
+      "evidence": [
+        "void run();",
+        "Core::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one class matches out-of-line owner via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_19ebf03a63bfa200a01cb7fc",
+      "status": "ambiguous",
+      "target_key": "B::Core::run",
+      "target_symbol_id": "s1_d67cb61b34698165bda83308"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Core::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "more than one class matches out-of-line owner via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_380da58bfadd483397e75840",
+      "status": "ambiguous",
+      "target_key": "A::Core::run",
+      "target_symbol_id": "s1_d67cb61b34698165bda83308"
+    },
+    {
+      "evidence": [
+        "#include \"Both.h\"",
+        "src/Both.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/Core.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/Both.h",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_cpp_ext.CppOutOfLineUsingTests.test_out_of_line_without_using_or_namespace_stays_unpaired::core#0": [
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/Core.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/Core.h",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_cpp_ext.CppOutOfLineUsingTests.test_override_chain_with_out_of_line_defs_in_separate_cpp::core#0": [
+    {
+      "evidence": [
+        "void tick() override;",
+        "Leaf::tick()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_17aa43394dc00891c3d56c15",
+      "status": "candidate",
+      "target_key": "CryptoNote::Leaf::tick",
+      "target_symbol_id": "s1_51b9d3603a234d5a1272232f"
+    },
+    {
+      "evidence": [
+        "void tick() override;",
+        "Mid::tick()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_3e7a8c4b344771fcb11d20b5",
+      "status": "candidate",
+      "target_key": "CryptoNote::Mid::tick",
+      "target_symbol_id": "s1_f80dcfb6c8266ab1fda1743e"
+    },
+    {
+      "evidence": [
+        "#include \"Chain.h\"",
+        "src/Chain.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/Chain.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/Chain.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "public ICore",
+        "CryptoNote::ICore"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from CryptoNote::ICore",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/Chain.h",
+        "cpp_base",
+        8,
+        20,
+        8,
+        25
+      ],
+      "source_symbol_id": "s1_ba83ddd8124e27fcf97d35ca",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore",
+      "target_symbol_id": "s1_45c1074711db9df561784f6b"
+    },
+    {
+      "evidence": [
+        "public Mid",
+        "CryptoNote::Mid"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from CryptoNote::Mid",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/Chain.h",
+        "cpp_base",
+        12,
+        21,
+        12,
+        24
+      ],
+      "source_symbol_id": "s1_5ad50f6249435b70d7cb36f4",
+      "status": "resolved",
+      "target_key": "CryptoNote::Mid",
+      "target_symbol_id": "s1_ba83ddd8124e27fcf97d35ca"
+    },
+    {
+      "evidence": [
+        "void tick() override;",
+        "virtual void tick() = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::tick",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_3e7a8c4b344771fcb11d20b5",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::tick",
+      "target_symbol_id": "s1_150061dc06d500f0995321f8"
+    },
+    {
+      "evidence": [
+        "void tick() override;",
+        "void tick() override;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::Mid::tick",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_17aa43394dc00891c3d56c15",
+      "status": "resolved",
+      "target_key": "CryptoNote::Mid::tick",
+      "target_symbol_id": "s1_3e7a8c4b344771fcb11d20b5"
+    }
+  ],
+  "test_structural_cpp_ext.CppOutOfLineUsingTests.test_using_namespace_out_of_line_defs_match_in_namespace_binding_and_pairing::core#0": [
+    {
+      "evidence": [
+        "addBlock(1)",
+        "Core::addBlock(int h)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        10,
+        3,
+        10,
+        14
+      ],
+      "source_symbol_id": "s1_99c67eb99fe548667d541e41",
+      "status": "resolved",
+      "target_key": "CryptoNote::Core::addBlock",
+      "target_symbol_id": "s1_f67626c7914ba163dfc16faa"
+    },
+    {
+      "evidence": [
+        "stop()",
+        "Core::stop()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        11,
+        3,
+        11,
+        9
+      ],
+      "source_symbol_id": "s1_99c67eb99fe548667d541e41",
+      "status": "resolved",
+      "target_key": "CryptoNote::Core::stop",
+      "target_symbol_id": "s1_61f77cc7f6308fcdb11d2806"
+    },
+    {
+      "evidence": [
+        "declOnly()",
+        "void declOnly();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        12,
+        3,
+        12,
+        13
+      ],
+      "source_symbol_id": "s1_99c67eb99fe548667d541e41",
+      "status": "resolved",
+      "target_key": "CryptoNote::Core::declOnly",
+      "target_symbol_id": "s1_b4f02d2b013067ed1e813690"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Core::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_7115f31397ef27f8125cf36f",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::run",
+      "target_symbol_id": "s1_99c67eb99fe548667d541e41"
+    },
+    {
+      "evidence": [
+        "Core();",
+        "Core::Core()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_a181f0d699db7b113280c165",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::Core",
+      "target_symbol_id": "s1_1cc96ab89788ed1e23912ae5"
+    },
+    {
+      "evidence": [
+        "~Core();",
+        "Core::~Core()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_a943cde2ee1e54400b93e019",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::~Core",
+      "target_symbol_id": "s1_7007755e22e88ad97fcfad88"
+    },
+    {
+      "evidence": [
+        "bool addBlock(int h) override;",
+        "Core::addBlock(int h)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_d6e68e54a6c4ebaffdcaab42",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::addBlock",
+      "target_symbol_id": "s1_f67626c7914ba163dfc16faa"
+    },
+    {
+      "evidence": [
+        "void stop() override;",
+        "Core::stop()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_ddf4e25a34797dcf1541c211",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::stop",
+      "target_symbol_id": "s1_61f77cc7f6308fcdb11d2806"
+    },
+    {
+      "evidence": [
+        "void helper(int x);",
+        "Core::Inner::helper(int x)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "out-of-line definition via using-directive",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_fe36e74a83f40138888b5e5f",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::Inner::helper",
+      "target_symbol_id": "s1_890c8ef3fe121d9b17432f0a"
+    },
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/CryptoNoteCore/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Core.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "public ICore",
+        "CryptoNote::ICore"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from CryptoNote::ICore",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/CryptoNoteCore/Core.h",
+        "cpp_base",
+        11,
+        21,
+        11,
+        26
+      ],
+      "source_symbol_id": "s1_5bfdb706b74df77d93f2cbad",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore",
+      "target_symbol_id": "s1_cf220b459decacba88174413"
+    },
+    {
+      "evidence": [
+        "bool addBlock(int h) override;",
+        "virtual bool addBlock(int h) = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::addBlock",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_d6e68e54a6c4ebaffdcaab42",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::addBlock",
+      "target_symbol_id": "s1_5df84bd33fd9f485d66c01c4"
+    },
+    {
+      "evidence": [
+        "void stop() override;",
+        "virtual void stop() = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::stop",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_ddf4e25a34797dcf1541c211",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::stop",
+      "target_symbol_id": "s1_3c65a44233e0e0d1dfa58ba4"
+    }
+  ],
+  "test_structural_cpp_ext.CppOutOfLineUsingTests.test_using_namespace_out_of_line_defs_match_in_namespace_binding_and_pairing::core#1": [
+    {
+      "evidence": [
+        "addBlock(1)",
+        "Core::addBlock(int h)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        9,
+        3,
+        9,
+        14
+      ],
+      "source_symbol_id": "s1_fd26354aad863a8952f0c710",
+      "status": "resolved",
+      "target_key": "CryptoNote::Core::addBlock",
+      "target_symbol_id": "s1_b78a0405069cc1618e961f1a"
+    },
+    {
+      "evidence": [
+        "stop()",
+        "Core::stop()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        10,
+        3,
+        10,
+        9
+      ],
+      "source_symbol_id": "s1_fd26354aad863a8952f0c710",
+      "status": "resolved",
+      "target_key": "CryptoNote::Core::stop",
+      "target_symbol_id": "s1_02534009cb0167c80c4c7813"
+    },
+    {
+      "evidence": [
+        "declOnly()",
+        "void declOnly();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        11,
+        3,
+        11,
+        13
+      ],
+      "source_symbol_id": "s1_fd26354aad863a8952f0c710",
+      "status": "resolved",
+      "target_key": "CryptoNote::Core::declOnly",
+      "target_symbol_id": "s1_b4f02d2b013067ed1e813690"
+    },
+    {
+      "evidence": [
+        "void run();",
+        "Core::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_7115f31397ef27f8125cf36f",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::run",
+      "target_symbol_id": "s1_fd26354aad863a8952f0c710"
+    },
+    {
+      "evidence": [
+        "Core();",
+        "Core::Core()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_a181f0d699db7b113280c165",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::Core",
+      "target_symbol_id": "s1_aa11782c4c573975b5342d4a"
+    },
+    {
+      "evidence": [
+        "~Core();",
+        "Core::~Core()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_a943cde2ee1e54400b93e019",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::~Core",
+      "target_symbol_id": "s1_8c16f9d07a6081f84ea6af1b"
+    },
+    {
+      "evidence": [
+        "bool addBlock(int h) override;",
+        "Core::addBlock(int h)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_d6e68e54a6c4ebaffdcaab42",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::addBlock",
+      "target_symbol_id": "s1_b78a0405069cc1618e961f1a"
+    },
+    {
+      "evidence": [
+        "void stop() override;",
+        "Core::stop()"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_ddf4e25a34797dcf1541c211",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::stop",
+      "target_symbol_id": "s1_02534009cb0167c80c4c7813"
+    },
+    {
+      "evidence": [
+        "void helper(int x);",
+        "Core::Inner::helper(int x)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_fe36e74a83f40138888b5e5f",
+      "status": "candidate",
+      "target_key": "CryptoNote::Core::Inner::helper",
+      "target_symbol_id": "s1_bed703ed73cf551a081b8e36"
+    },
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/CryptoNoteCore/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Core.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "public ICore",
+        "CryptoNote::ICore"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_inherits",
+      "reason": "public inheritance from CryptoNote::ICore",
+      "rule_id": "cpp.inherits",
+      "source_site": [
+        "src/CryptoNoteCore/Core.h",
+        "cpp_base",
+        11,
+        21,
+        11,
+        26
+      ],
+      "source_symbol_id": "s1_5bfdb706b74df77d93f2cbad",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore",
+      "target_symbol_id": "s1_cf220b459decacba88174413"
+    },
+    {
+      "evidence": [
+        "bool addBlock(int h) override;",
+        "virtual bool addBlock(int h) = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::addBlock",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_d6e68e54a6c4ebaffdcaab42",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::addBlock",
+      "target_symbol_id": "s1_5df84bd33fd9f485d66c01c4"
+    },
+    {
+      "evidence": [
+        "void stop() override;",
+        "virtual void stop() = 0;"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_override",
+      "reason": "overrides virtual base method CryptoNote::ICore::stop",
+      "rule_id": "cpp.override",
+      "source_site": null,
+      "source_symbol_id": "s1_ddf4e25a34797dcf1541c211",
+      "status": "resolved",
+      "target_key": "CryptoNote::ICore::stop",
+      "target_symbol_id": "s1_3c65a44233e0e0d1dfa58ba4"
+    }
+  ],
+  "test_structural_cpp_ext.CppSymbolsAndTemplatesTests.test_enums_aliases_macros_and_enumerator_resolution::core#0": [
+    {
+      "evidence": [
+        "take(Alpha)",
+        "int take(int v);"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "unique name is not a scope, import, or qualified binding",
+      "rule_id": "name.unique",
+      "source_site": [
+        "src/CryptoNoteCore/UseTypes.cpp",
+        "call",
+        10,
+        10,
+        10,
+        21
+      ],
+      "source_symbol_id": "s1_d1bece2c7a22ac13f42b4479",
+      "status": "candidate",
+      "target_key": "CryptoNote::take",
+      "target_symbol_id": "s1_35641b54a2684e1d13de3cbc"
+    },
+    {
+      "evidence": [
+        "#include \"Common/Types.h\"",
+        "src/Common/Types.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "unique indexed path suffix match",
+      "rule_id": "cpp.include.suffix",
+      "source_site": [
+        "src/CryptoNoteCore/UseTypes.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "candidate",
+      "target_key": "src/Common/Types.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Plain::Beta",
+        "Beta = 2"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "lexical qualified name",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/CryptoNoteCore/UseTypes.cpp",
+        "reference",
+        7,
+        11,
+        7,
+        22
+      ],
+      "source_symbol_id": "s1_d1bece2c7a22ac13f42b4479",
+      "status": "resolved",
+      "target_key": "CryptoNote::Plain::Beta",
+      "target_symbol_id": "s1_135eb7875038ec04e8043ce0"
+    },
+    {
+      "evidence": [
+        "Scoped::Ok",
+        "Ok = 0"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "lexical qualified name",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/CryptoNoteCore/UseTypes.cpp",
+        "reference",
+        8,
+        15,
+        8,
+        25
+      ],
+      "source_symbol_id": "s1_d1bece2c7a22ac13f42b4479",
+      "status": "resolved",
+      "target_key": "CryptoNote::Scoped::Ok",
+      "target_symbol_id": "s1_d08a40b98a81bd0b6afea7eb"
+    },
+    {
+      "evidence": [
+        "Alpha",
+        "Alpha = 1"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/UseTypes.cpp",
+        "reference",
+        6,
+        11,
+        6,
+        16
+      ],
+      "source_symbol_id": "s1_d1bece2c7a22ac13f42b4479",
+      "status": "resolved",
+      "target_key": "CryptoNote::Plain::Alpha",
+      "target_symbol_id": "s1_0894c44966c9b8f1e14ad545"
+    },
+    {
+      "evidence": [
+        "Alpha",
+        "Alpha = 1"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/CryptoNoteCore/UseTypes.cpp",
+        "reference",
+        10,
+        15,
+        10,
+        20
+      ],
+      "source_symbol_id": "s1_d1bece2c7a22ac13f42b4479",
+      "status": "resolved",
+      "target_key": "CryptoNote::Plain::Alpha",
+      "target_symbol_id": "s1_0894c44966c9b8f1e14ad545"
+    },
+    {
+      "evidence": [
+        "Fail"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/CryptoNoteCore/UseTypes.cpp",
+        "reference",
+        9,
+        13,
+        9,
+        17
+      ],
+      "source_symbol_id": "s1_d1bece2c7a22ac13f42b4479",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_cpp_ext.CppSymbolsAndTemplatesTests.test_template_classes_specializations_and_decl_def_pairing::core#0": [
+    {
+      "evidence": [
+        "identity<int>(1)",
+        "identity(T x)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "unique name is not a scope, import, or qualified binding",
+      "rule_id": "name.unique",
+      "source_site": [
+        "src/Common/Box.cpp",
+        "call",
+        9,
+        10,
+        9,
+        26
+      ],
+      "source_symbol_id": "s1_28f114b1eaa5dc3cf7fcf2a5",
+      "status": "candidate",
+      "target_key": "Common::identity",
+      "target_symbol_id": "s1_d3d3f1bf8523bb16e9b94b87"
+    },
+    {
+      "evidence": [
+        "Common::identity<int>(2)",
+        "identity(T x)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "lexical qualified name",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/Common/Box.cpp",
+        "call",
+        9,
+        29,
+        9,
+        53
+      ],
+      "source_symbol_id": "s1_28f114b1eaa5dc3cf7fcf2a5",
+      "status": "resolved",
+      "target_key": "Common::identity",
+      "target_symbol_id": "s1_d3d3f1bf8523bb16e9b94b87"
+    },
+    {
+      "evidence": [
+        "T()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/Common/Box.h",
+        "call",
+        12,
+        32,
+        12,
+        35
+      ],
+      "source_symbol_id": "s1_599dae5b17ba3bc31dd7499e",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "int get() const;",
+        "Box<int>::get() const"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_2b626ac6f86226bebc6713eb",
+      "status": "candidate",
+      "target_key": "Common::Box::get",
+      "target_symbol_id": "s1_24f518cc97505f4b54fdb861"
+    },
+    {
+      "evidence": [
+        "void set(T value);",
+        "Box<T>::set(T value)"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_37966f4221bab9dd95dbc134",
+      "status": "candidate",
+      "target_key": "Common::Box::set",
+      "target_symbol_id": "s1_faccc4920f0038b27660ca4f"
+    },
+    {
+      "evidence": [
+        "T get() const;",
+        "Box<T>::get() const"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_decl_def",
+      "reason": "same qualified source signature; declaration and definition stay distinct",
+      "rule_id": "cpp.decl_def",
+      "source_site": null,
+      "source_symbol_id": "s1_c69beea65c1dcd086fe9ca43",
+      "status": "candidate",
+      "target_key": "Common::Box::get",
+      "target_symbol_id": "s1_599dae5b17ba3bc31dd7499e"
+    },
+    {
+      "evidence": [
+        "#include \"Box.h\"",
+        "src/Common/Box.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/Common/Box.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/Common/Box.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "x"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/Common/Box.h",
+        "reference",
+        30,
+        26,
+        30,
+        27
+      ],
+      "source_symbol_id": "s1_d3d3f1bf8523bb16e9b94b87",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_cpp_ext.CppUsingDirectivesTests.test_using_directive_exact_declaration_ambiguity_and_no_transitive_propagation::core#0": [
+    {
+      "evidence": [
+        "shared()",
+        "void shared();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "several symbols match cpp using-directive",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Ambiguous.cpp",
+        "call",
+        7,
+        3,
+        7,
+        11
+      ],
+      "source_symbol_id": "s1_9107a80ff88f0abf453d899f",
+      "status": "ambiguous",
+      "target_key": "Alt::shared",
+      "target_symbol_id": "s1_9dae57f16abee118f15858ed"
+    },
+    {
+      "evidence": [
+        "shared()",
+        "void shared();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "several symbols match cpp using-directive",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Ambiguous.cpp",
+        "call",
+        7,
+        3,
+        7,
+        11
+      ],
+      "source_symbol_id": "s1_9107a80ff88f0abf453d899f",
+      "status": "ambiguous",
+      "target_key": "CryptoNote::shared",
+      "target_symbol_id": "s1_a0c9053d7ab7e2c47618be8c"
+    },
+    {
+      "evidence": [
+        "only_alt()",
+        "void only_alt();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "cpp using declaration",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Exact.cpp",
+        "call",
+        7,
+        3,
+        7,
+        13
+      ],
+      "source_symbol_id": "s1_db7242a3875e3aa89cde0702",
+      "status": "resolved",
+      "target_key": "Alt::only_alt",
+      "target_symbol_id": "s1_62ef49010abf8f1358fd776f"
+    },
+    {
+      "evidence": [
+        "shared()",
+        "void shared();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "cpp using declaration",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Exact.cpp",
+        "call",
+        8,
+        3,
+        8,
+        11
+      ],
+      "source_symbol_id": "s1_db7242a3875e3aa89cde0702",
+      "status": "resolved",
+      "target_key": "CryptoNote::shared",
+      "target_symbol_id": "s1_a0c9053d7ab7e2c47618be8c"
+    },
+    {
+      "evidence": [
+        "Core::run()",
+        "static void run();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "cpp using-directive",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        6,
+        3,
+        6,
+        14
+      ],
+      "source_symbol_id": "s1_5bf4315d99a77f927c92e7d4",
+      "status": "resolved",
+      "target_key": "CryptoNote::Core::run",
+      "target_symbol_id": "s1_7115f31397ef27f8125cf36f"
+    },
+    {
+      "evidence": [
+        "foo()",
+        "void foo();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "cpp using-directive",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "call",
+        7,
+        3,
+        7,
+        8
+      ],
+      "source_symbol_id": "s1_5bf4315d99a77f927c92e7d4",
+      "status": "resolved",
+      "target_key": "CryptoNote::foo",
+      "target_symbol_id": "s1_0f93a1de365975be85112a94"
+    },
+    {
+      "evidence": [
+        "foo()",
+        "void foo();"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "cpp using-directive",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/UsingInHeader.h",
+        "call",
+        5,
+        27,
+        5,
+        32
+      ],
+      "source_symbol_id": "s1_915d84c56bb486a5ac27f213",
+      "status": "resolved",
+      "target_key": "CryptoNote::foo",
+      "target_symbol_id": "s1_0f93a1de365975be85112a94"
+    },
+    {
+      "evidence": [
+        "Core::run()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "qualifier is not in the caller scope",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/CryptoNoteCore/NoTransitive.cpp",
+        "call",
+        4,
+        3,
+        4,
+        14
+      ],
+      "source_symbol_id": "s1_9a6cdad39bd58105d54ca686",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/CryptoNoteCore/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Ambiguous.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Core.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/CryptoNoteCore/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Core.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Core.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/CryptoNoteCore/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/Exact.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Core.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"UsingInHeader.h\"",
+        "src/CryptoNoteCore/UsingInHeader.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/NoTransitive.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/UsingInHeader.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "#include \"Core.h\"",
+        "src/CryptoNoteCore/Core.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "quoted include matches relative indexed file",
+      "rule_id": "cpp.include.relative",
+      "source_site": [
+        "src/CryptoNoteCore/UsingInHeader.h",
+        "include",
+        3,
+        1,
+        4,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "resolved",
+      "target_key": "src/CryptoNoteCore/Core.h",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_cpp_ext.CppUsingDirectivesTests.test_using_directive_resolves_unscoped_enum_and_blocks_unqualified_scoped::core#0": [
+    {
+      "evidence": [
+        "#include \"Common/Enums.h\"",
+        "src/Common/Enums.h"
+      ],
+      "evidence_truncated": false,
+      "kind": "cpp_include",
+      "reason": "unique indexed path suffix match",
+      "rule_id": "cpp.include.suffix",
+      "source_site": [
+        "src/CryptoNoteCore/Client.cpp",
+        "include",
+        2,
+        1,
+        3,
+        1
+      ],
+      "source_symbol_id": null,
+      "status": "candidate",
+      "target_key": "src/Common/Enums.h",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Tx",
+        "Tx = 1"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "cpp using-directive",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Client.cpp",
+        "reference",
+        6,
+        11,
+        6,
+        13
+      ],
+      "source_symbol_id": "s1_2271f7d0df49b0ec4e7a07c3",
+      "status": "resolved",
+      "target_key": "CryptoNote::Kind::Tx",
+      "target_symbol_id": "s1_4d9218a96a5e3baaf91fefdd"
+    },
+    {
+      "evidence": [
+        "Err::Bad",
+        "Bad = 2"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "cpp using-directive",
+      "rule_id": "bind.cpp.using",
+      "source_site": [
+        "src/CryptoNoteCore/Client.cpp",
+        "reference",
+        7,
+        11,
+        7,
+        19
+      ],
+      "source_symbol_id": "s1_2271f7d0df49b0ec4e7a07c3",
+      "status": "resolved",
+      "target_key": "CryptoNote::Err::Bad",
+      "target_symbol_id": "s1_cbd432e083d7659e04550273"
+    },
+    {
+      "evidence": [
+        "Bad"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or using binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/CryptoNoteCore/Client.cpp",
+        "reference",
+        8,
+        11,
+        8,
+        14
+      ],
+      "source_symbol_id": "s1_2271f7d0df49b0ec4e7a07c3",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_rust.RustModuleAndTraitTests.test_cross_file_trait_impl_and_method_relationships::demo#0": [
+    {
+      "evidence": [
+        "glob_only()",
+        "pub fn glob_only()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "glob import is a candidate binding",
+      "rule_id": "bind.rust.glob",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        25,
+        5,
+        25,
+        16
+      ],
+      "source_symbol_id": "s1_e6b58ef55cc3a8f9151d2a61",
+      "status": "candidate",
+      "target_key": "glob_only",
+      "target_symbol_id": "s1_20269664936c906659c12816"
+    },
+    {
+      "evidence": [
+        "crate::reexported_one()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "multi-hop pub use re-export",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        34,
+        5,
+        34,
+        28
+      ],
+      "source_symbol_id": "s1_fed8c8d0c7f1631787352310",
+      "status": "candidate",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "two_hop()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "multi-hop pub use re-export",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/shapes/mod.rs",
+        "call",
+        32,
+        5,
+        32,
+        14
+      ],
+      "source_symbol_id": "s1_87f2e8ca4b5986a9f76ebff0",
+      "status": "candidate",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "orphan_fn()",
+        "pub fn orphan_fn()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "unique name is not a scope, import, or qualified binding",
+      "rule_id": "name.unique",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        36,
+        5,
+        36,
+        16
+      ],
+      "source_symbol_id": "s1_fed8c8d0c7f1631787352310",
+      "status": "candidate",
+      "target_key": "orphan_fn",
+      "target_symbol_id": "s1_f9ecf408194b1c73a8791412"
+    },
+    {
+      "evidence": [
+        "self::b::f()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust module path binding",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/a.rs",
+        "call",
+        29,
+        5,
+        29,
+        17
+      ],
+      "source_symbol_id": "s1_c3c9529a60c855748880450e",
+      "status": "resolved",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "super::parent_fn()",
+        "pub fn parent_fn()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust module path binding",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/a/b.rs",
+        "call",
+        10,
+        5,
+        10,
+        23
+      ],
+      "source_symbol_id": "s1_895d04f134e5cf7473cf933a",
+      "status": "resolved",
+      "target_key": "parent_fn",
+      "target_symbol_id": "s1_d0581945bdda6d4b55ded6c0"
+    },
+    {
+      "evidence": [
+        "super::super::root_fn()",
+        "pub fn root_fn()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust module path binding",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/a/b.rs",
+        "call",
+        11,
+        5,
+        11,
+        28
+      ],
+      "source_symbol_id": "s1_895d04f134e5cf7473cf933a",
+      "status": "resolved",
+      "target_key": "root_fn",
+      "target_symbol_id": "s1_7266ae82810708c7a62edf56"
+    },
+    {
+      "evidence": [
+        "crate::a::b::f()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust module path binding",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        20,
+        5,
+        20,
+        21
+      ],
+      "source_symbol_id": "s1_43834cf39915521b32bf829c",
+      "status": "resolved",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "crate::a::reexported_one()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust module path binding",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        33,
+        5,
+        33,
+        31
+      ],
+      "source_symbol_id": "s1_fed8c8d0c7f1631787352310",
+      "status": "resolved",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "shared()",
+        "pub fn shared()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        17,
+        5,
+        17,
+        13
+      ],
+      "source_symbol_id": "s1_43834cf39915521b32bf829c",
+      "status": "resolved",
+      "target_key": "shared",
+      "target_symbol_id": "s1_8f2c336e8c853a52b7dcfd9e"
+    },
+    {
+      "evidence": [
+        "Square::new(3.0)",
+        "pub fn new(side: f64) -> Self"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        18,
+        5,
+        18,
+        21
+      ],
+      "source_symbol_id": "s1_43834cf39915521b32bf829c",
+      "status": "resolved",
+      "target_key": "Square::new",
+      "target_symbol_id": "s1_aadbbfac2d6303f63f999799"
+    },
+    {
+      "evidence": [
+        "b::f()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        41,
+        5,
+        41,
+        11
+      ],
+      "source_symbol_id": "s1_c0e86b8d8866d897d3bc77d2",
+      "status": "resolved",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "b_f()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        42,
+        5,
+        42,
+        10
+      ],
+      "source_symbol_id": "s1_c0e86b8d8866d897d3bc77d2",
+      "status": "resolved",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "one_hop()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/shapes/mod.rs",
+        "call",
+        31,
+        5,
+        31,
+        14
+      ],
+      "source_symbol_id": "s1_87f2e8ca4b5986a9f76ebff0",
+      "status": "resolved",
+      "target_key": "f",
+      "target_symbol_id": "s1_4c46de7404de474e318b1f5f"
+    },
+    {
+      "evidence": [
+        "demo_crate::a::b::f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/main.rs",
+        "call",
+        5,
+        5,
+        5,
+        26
+      ],
+      "source_symbol_id": "s1_6afae425b68cf58bc82a3baa",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "HashMap::new()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "imported from external crate",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        19,
+        13,
+        19,
+        27
+      ],
+      "source_symbol_id": "s1_43834cf39915521b32bf829c",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "imported from external crate",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/main.rs",
+        "call",
+        4,
+        5,
+        4,
+        8
+      ],
+      "source_symbol_id": "s1_6afae425b68cf58bc82a3baa",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "super::super::super::root_fn()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "excess super in path",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/a/b.rs",
+        "call",
+        12,
+        5,
+        12,
+        35
+      ],
+      "source_symbol_id": "s1_895d04f134e5cf7473cf933a",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "crate::orphan::orphan_fn()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust path has no matching symbol",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        35,
+        5,
+        35,
+        31
+      ],
+      "source_symbol_id": "s1_fed8c8d0c7f1631787352310",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Ok(())"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/a.rs",
+        "call",
+        24,
+        9,
+        24,
+        15
+      ],
+      "source_symbol_id": "s1_caa2b44a0c93a01cc1892a1a",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "sq.area()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        29,
+        5,
+        29,
+        14
+      ],
+      "source_symbol_id": "s1_a04bbf9a46d007ba119e4336",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "impl DupTrait for AmbigTarget",
+        "DupTrait"
+      ],
+      "evidence_truncated": false,
+      "kind": "rust_impl_trait",
+      "reason": "several glob imports match",
+      "rule_id": "bind.rust.glob",
+      "source_site": [
+        "src/lib.rs",
+        "rust_impl",
+        49,
+        5,
+        51,
+        6
+      ],
+      "source_symbol_id": "s1_0464687517561ef33f9c392c",
+      "status": "ambiguous",
+      "target_key": "DupTrait",
+      "target_symbol_id": "s1_15db74d5ca3942d777750ae3"
+    },
+    {
+      "evidence": [
+        "impl DupTrait for AmbigTarget",
+        "DupTrait"
+      ],
+      "evidence_truncated": false,
+      "kind": "rust_impl_trait",
+      "reason": "several glob imports match",
+      "rule_id": "bind.rust.glob",
+      "source_site": [
+        "src/lib.rs",
+        "rust_impl",
+        49,
+        5,
+        51,
+        6
+      ],
+      "source_symbol_id": "s1_0464687517561ef33f9c392c",
+      "status": "ambiguous",
+      "target_key": "DupTrait",
+      "target_symbol_id": "s1_3012902f27c0cee5b1d6daed"
+    },
+    {
+      "evidence": [
+        "impl Shape for Square",
+        "Shape"
+      ],
+      "evidence_truncated": false,
+      "kind": "rust_impl_trait",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/a.rs",
+        "rust_impl",
+        14,
+        1,
+        20,
+        2
+      ],
+      "source_symbol_id": "s1_93d36720ef14329239c02630",
+      "status": "resolved",
+      "target_key": "Shape",
+      "target_symbol_id": "s1_99a340d451cacebb9a633de5"
+    },
+    {
+      "evidence": [
+        "fn area(&self) -> f64",
+        "fn area(&self) -> f64;"
+      ],
+      "evidence_truncated": false,
+      "kind": "rust_trait_method_impl",
+      "reason": "implements trait method Shape::area",
+      "rule_id": "rust.trait_method_impl",
+      "source_site": null,
+      "source_symbol_id": "s1_01ee3b7f56fbf70eb6af6e2a",
+      "status": "resolved",
+      "target_key": "Shape::area",
+      "target_symbol_id": "s1_7063396ef19aa689db65a241"
+    }
+  ],
+  "test_structural_rust.RustSelfAndTurbofishTests.test_turbofish_qualifiers::selfcrate#0": [
+    {
+      "evidence": [
+        "Self::dup()",
+        "fn dup(&self)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "several members match Self",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/nodes/mod.rs",
+        "call",
+        24,
+        9,
+        24,
+        20
+      ],
+      "source_symbol_id": "s1_65b276742ff01c5b9de51171",
+      "status": "ambiguous",
+      "target_key": "Node::dup",
+      "target_symbol_id": "s1_2da84e5f302122e59521e0e9"
+    },
+    {
+      "evidence": [
+        "Self::dup()",
+        "pub fn dup(&self)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "several members match Self",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/nodes/mod.rs",
+        "call",
+        24,
+        9,
+        24,
+        20
+      ],
+      "source_symbol_id": "s1_65b276742ff01c5b9de51171",
+      "status": "ambiguous",
+      "target_key": "Node::dup",
+      "target_symbol_id": "s1_dd571a2c2be8686bba7a2c19"
+    },
+    {
+      "evidence": [
+        "crate::nodes::Node::<u8>::helper()",
+        "pub fn helper()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust module path binding",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        12,
+        5,
+        12,
+        39
+      ],
+      "source_symbol_id": "s1_a349ec85cdce392358c1b451",
+      "status": "resolved",
+      "target_key": "Node::helper",
+      "target_symbol_id": "s1_c6ab5491a45f1af51e39ddfd"
+    },
+    {
+      "evidence": [
+        "Self::helper()",
+        "pub fn helper()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "Self member binding",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/nodes/mod.rs",
+        "call",
+        22,
+        9,
+        22,
+        23
+      ],
+      "source_symbol_id": "s1_65b276742ff01c5b9de51171",
+      "status": "resolved",
+      "target_key": "Node::helper",
+      "target_symbol_id": "s1_c6ab5491a45f1af51e39ddfd"
+    },
+    {
+      "evidence": [
+        "Self::trait_default()",
+        "fn trait_default(&self)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "Self member binding",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/nodes/mod.rs",
+        "call",
+        25,
+        9,
+        25,
+        30
+      ],
+      "source_symbol_id": "s1_65b276742ff01c5b9de51171",
+      "status": "resolved",
+      "target_key": "Runner::trait_default",
+      "target_symbol_id": "s1_81d32eeb48ced1749a1eac6e"
+    },
+    {
+      "evidence": [
+        "Self::helper()",
+        "pub fn helper()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "Self member binding",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/other.rs",
+        "call",
+        7,
+        9,
+        7,
+        23
+      ],
+      "source_symbol_id": "s1_5013caf533bdcd944fb115fe",
+      "status": "resolved",
+      "target_key": "Node::helper",
+      "target_symbol_id": "s1_c10fa42a21ced3d405f5e962"
+    },
+    {
+      "evidence": [
+        "Self::make()",
+        "fn make() -> Self;"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "Self method in enclosing trait",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/nodes/mod.rs",
+        "call",
+        10,
+        9,
+        10,
+        21
+      ],
+      "source_symbol_id": "s1_d3543bc0777d07d73bb6c3d8",
+      "status": "resolved",
+      "target_key": "Builder::make",
+      "target_symbol_id": "s1_46ccf5868fa119e8554db666"
+    },
+    {
+      "evidence": [
+        "Node::<u8>::f()",
+        "pub fn f()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        11,
+        5,
+        11,
+        20
+      ],
+      "source_symbol_id": "s1_a349ec85cdce392358c1b451",
+      "status": "resolved",
+      "target_key": "Node::f",
+      "target_symbol_id": "s1_a57e127c3335ccb4d442bf70"
+    },
+    {
+      "evidence": [
+        "Vec::<u8>::new()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        13,
+        5,
+        13,
+        21
+      ],
+      "source_symbol_id": "s1_a349ec85cdce392358c1b451",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Self::x()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "Self used outside an impl or trait",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        7,
+        5,
+        7,
+        14
+      ],
+      "source_symbol_id": "s1_06fc233b3a59ab56eca5274a",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Self::helper",
+        "pub fn helper()"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "Self member binding",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/nodes/mod.rs",
+        "reference",
+        23,
+        19,
+        23,
+        31
+      ],
+      "source_symbol_id": "s1_65b276742ff01c5b9de51171",
+      "status": "resolved",
+      "target_key": "Node::helper",
+      "target_symbol_id": "s1_c6ab5491a45f1af51e39ddfd"
+    },
+    {
+      "evidence": [
+        "impl<T> Runner for Node<T>",
+        "Runner"
+      ],
+      "evidence_truncated": false,
+      "kind": "rust_impl_trait",
+      "reason": "same-file symbol",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/nodes/mod.rs",
+        "rust_impl",
+        20,
+        1,
+        29,
+        2
+      ],
+      "source_symbol_id": "s1_1dc1858038fea72f7e808583",
+      "status": "resolved",
+      "target_key": "Runner",
+      "target_symbol_id": "s1_eb4d6094f652e0706fba78fd"
+    },
+    {
+      "evidence": [
+        "fn dup(&self)",
+        "fn dup(&self);"
+      ],
+      "evidence_truncated": false,
+      "kind": "rust_trait_method_impl",
+      "reason": "implements trait method Runner::dup",
+      "rule_id": "rust.trait_method_impl",
+      "source_site": null,
+      "source_symbol_id": "s1_2da84e5f302122e59521e0e9",
+      "status": "resolved",
+      "target_key": "Runner::dup",
+      "target_symbol_id": "s1_26340973b11fb7442e56d1f5"
+    },
+    {
+      "evidence": [
+        "fn run(&self)",
+        "fn run(&self);"
+      ],
+      "evidence_truncated": false,
+      "kind": "rust_trait_method_impl",
+      "reason": "implements trait method Runner::run",
+      "rule_id": "rust.trait_method_impl",
+      "source_site": null,
+      "source_symbol_id": "s1_65b276742ff01c5b9de51171",
+      "status": "resolved",
+      "target_key": "Runner::run",
+      "target_symbol_id": "s1_45581721deddcadb26aef0be"
+    }
+  ],
+  "test_structural_rust.RustValueReferenceTests.test_enum_variant_values_and_tuple_variant_call::valcrate#0": [
+    {
+      "evidence": [
+        "Mode::B(1)",
+        "B(i32)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "same-file qualified binding",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        29,
+        14,
+        29,
+        24
+      ],
+      "source_symbol_id": "s1_4a55203e7c7d793f21db788d",
+      "status": "resolved",
+      "target_key": "Mode::B",
+      "target_symbol_id": "s1_e2d41edea36b31af82580533"
+    },
+    {
+      "evidence": [
+        "Self::B(1)",
+        "B(i32)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "Self member binding",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        19,
+        9,
+        19,
+        19
+      ],
+      "source_symbol_id": "s1_1710afba205ca66ea574d801",
+      "status": "resolved",
+      "target_key": "Mode::B",
+      "target_symbol_id": "s1_e2d41edea36b31af82580533"
+    },
+    {
+      "evidence": [
+        "take_mode(Mode::Slow)",
+        "fn take_mode(_m: Mode)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        28,
+        5,
+        28,
+        26
+      ],
+      "source_symbol_id": "s1_4a55203e7c7d793f21db788d",
+      "status": "resolved",
+      "target_key": "take_mode",
+      "target_symbol_id": "s1_91d369c19e809f81e171c4f9"
+    },
+    {
+      "evidence": [
+        "take_mode(Fast)",
+        "fn take_mode(_m: Mode)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        35,
+        5,
+        35,
+        20
+      ],
+      "source_symbol_id": "s1_094067023dee3d4680d52441",
+      "status": "resolved",
+      "target_key": "take_mode",
+      "target_symbol_id": "s1_91d369c19e809f81e171c4f9"
+    },
+    {
+      "evidence": [
+        "take_int(v)",
+        "fn take_int(_x: i32)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        51,
+        5,
+        51,
+        16
+      ],
+      "source_symbol_id": "s1_23d3efd233af09500195afdb",
+      "status": "resolved",
+      "target_key": "take_int",
+      "target_symbol_id": "s1_f4ea3987a09da87fbbaf9d1e"
+    },
+    {
+      "evidence": [
+        "Fast",
+        "Fast"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "glob import is a candidate binding",
+      "rule_id": "bind.rust.glob",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        35,
+        15,
+        35,
+        19
+      ],
+      "source_symbol_id": "s1_094067023dee3d4680d52441",
+      "status": "candidate",
+      "target_key": "Mode::Fast",
+      "target_symbol_id": "s1_4a30bebc8dccda9b5e397fb6"
+    },
+    {
+      "evidence": [
+        "Mode::Fast",
+        "Fast"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "same-file qualified binding",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        27,
+        14,
+        27,
+        24
+      ],
+      "source_symbol_id": "s1_4a55203e7c7d793f21db788d",
+      "status": "resolved",
+      "target_key": "Mode::Fast",
+      "target_symbol_id": "s1_4a30bebc8dccda9b5e397fb6"
+    },
+    {
+      "evidence": [
+        "Mode::Slow",
+        "Slow"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "same-file qualified binding",
+      "rule_id": "bind.qualified",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        28,
+        15,
+        28,
+        25
+      ],
+      "source_symbol_id": "s1_4a55203e7c7d793f21db788d",
+      "status": "resolved",
+      "target_key": "Mode::Slow",
+      "target_symbol_id": "s1_0acffca7b777d271087199a6"
+    },
+    {
+      "evidence": [
+        "crate::cfg::LIMIT",
+        "pub const LIMIT: usize = 100;"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "rust module path binding",
+      "rule_id": "bind.rust.path",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        44,
+        16,
+        44,
+        33
+      ],
+      "source_symbol_id": "s1_3f4506aabefc23614d0f05b6",
+      "status": "resolved",
+      "target_key": "LIMIT",
+      "target_symbol_id": "s1_0beebee76deebca1bd62c770"
+    },
+    {
+      "evidence": [
+        "Self::Fast",
+        "Fast"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "Self member binding",
+      "rule_id": "bind.rust.self",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        15,
+        9,
+        15,
+        19
+      ],
+      "source_symbol_id": "s1_a8fde86ec8d4c8bf80667d60",
+      "status": "resolved",
+      "target_key": "Mode::Fast",
+      "target_symbol_id": "s1_4a30bebc8dccda9b5e397fb6"
+    },
+    {
+      "evidence": [
+        "Fast",
+        "Fast"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        40,
+        5,
+        40,
+        9
+      ],
+      "source_symbol_id": "s1_31f7425ed0dbcea326c0a67f",
+      "status": "resolved",
+      "target_key": "Mode::Fast",
+      "target_symbol_id": "s1_4a30bebc8dccda9b5e397fb6"
+    },
+    {
+      "evidence": [
+        "COUNTER",
+        "pub static COUNTER: usize = 1;"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "rust use binding",
+      "rule_id": "bind.rust.use",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        45,
+        16,
+        45,
+        23
+      ],
+      "source_symbol_id": "s1_3f4506aabefc23614d0f05b6",
+      "status": "resolved",
+      "target_key": "COUNTER",
+      "target_symbol_id": "s1_23dad41ea00362f5fb26fa63"
+    },
+    {
+      "evidence": [
+        "LOCAL_CONST",
+        "pub const LOCAL_CONST: usize = 7;"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        46,
+        16,
+        46,
+        27
+      ],
+      "source_symbol_id": "s1_3f4506aabefc23614d0f05b6",
+      "status": "resolved",
+      "target_key": "LOCAL_CONST",
+      "target_symbol_id": "s1_f6d4631484bbcf76f757b744"
+    },
+    {
+      "evidence": [
+        "std::cmp::Ordering::Less"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        30,
+        16,
+        30,
+        40
+      ],
+      "source_symbol_id": "s1_4a55203e7c7d793f21db788d",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "v"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        51,
+        14,
+        51,
+        15
+      ],
+      "source_symbol_id": "s1_23d3efd233af09500195afdb",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_tauri_axum.AxumAndRustHttpClientTests.test_axum_routes_chains_handlers_and_no_generic_double_record::srv#0": [
+    {
+      "evidence": [
+        "health()",
+        "pub async fn health()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        31,
+        67,
+        31,
+        75
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "health",
+      "target_symbol_id": "s1_7eac9783dfbb3ab628b9ee81"
+    },
+    {
+      "evidence": [
+        "Client::new()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/client_calls.rs",
+        "call",
+        6,
+        13,
+        6,
+        26
+      ],
+      "source_symbol_id": "s1_292967b61eaae7f9f1610898",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "axum::routing::get(not_a_url)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/client_calls.rs",
+        "call",
+        8,
+        13,
+        8,
+        42
+      ],
+      "source_symbol_id": "s1_292967b61eaae7f9f1610898",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Router::new()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "imported from external crate",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src/lib.rs",
+        "call",
+        38,
+        96,
+        38,
+        109
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "client.get(STATUS_URL).send()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/client_calls.rs",
+        "call",
+        5,
+        13,
+        5,
+        42
+      ],
+      "source_symbol_id": "s1_292967b61eaae7f9f1610898",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        ".route(\"/ok3\", get(h3))",
+        "h3"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/deep.rs",
+        "http_route",
+        18,
+        24,
+        18,
+        31
+      ],
+      "source_symbol_id": "s1_a79288a0340565f687acf293",
+      "status": "resolved",
+      "target_key": "h3",
+      "target_symbol_id": "s1_f7f5c255ed71d48fbc1b010f"
+    },
+    {
+      "evidence": [
+        ".route(\"/too-deep\", get(h4))",
+        "h4"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/deep.rs",
+        "http_route",
+        23,
+        38,
+        23,
+        45
+      ],
+      "source_symbol_id": "s1_60fa6a46648dac781e69ea8e",
+      "status": "resolved",
+      "target_key": "h4",
+      "target_symbol_id": "s1_302d9dac662e649d0198cce5"
+    },
+    {
+      "evidence": [
+        ".route(\"/ping\", get(merged_ping))",
+        "merged_ping"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        22,
+        34,
+        22,
+        50
+      ],
+      "source_symbol_id": "s1_7a3a508de799ce9c81836e37",
+      "status": "resolved",
+      "target_key": "merged_ping",
+      "target_symbol_id": "s1_74da335f4335629b9f1c827a"
+    },
+    {
+      "evidence": [
+        ".route(\"/health\", get(health))",
+        "health"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        27,
+        27,
+        27,
+        38
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "health",
+      "target_symbol_id": "s1_7eac9783dfbb3ab628b9ee81"
+    },
+    {
+      "evidence": [
+        ".route(\"/items\", get(list_items).post(create_item))",
+        "list_items"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        28,
+        26,
+        28,
+        41
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "list_items",
+      "target_symbol_id": "s1_2e74e27968453904262e34a2"
+    },
+    {
+      "evidence": [
+        ".route(\"/items\", get(list_items).post(create_item))",
+        "create_item"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        28,
+        26,
+        28,
+        59
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "create_item",
+      "target_symbol_id": "s1_748b54a668ad7c89a1eba2ff"
+    },
+    {
+      "evidence": [
+        ".route(\"/on-path\", axum::routing::on(MethodFilter::PATCH, handle_on))",
+        "handle_on"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        29,
+        28,
+        29,
+        77
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "handle_on",
+      "target_symbol_id": "s1_808976b182c027807f726554"
+    },
+    {
+      "evidence": [
+        ".route(\"/any-path\", any(handle_any))",
+        "handle_any"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        30,
+        29,
+        30,
+        44
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "handle_any",
+      "target_symbol_id": "s1_5281c55763fb30b3b0b3800a"
+    },
+    {
+      "evidence": [
+        ".route(\"/files/*rest\", get(files_v7))",
+        "files_v7"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        32,
+        32,
+        32,
+        45
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "files_v7",
+      "target_symbol_id": "s1_288b27a6278a04a48246ac69"
+    },
+    {
+      "evidence": [
+        ".route(\"/assets/{*rest}\", get(files_v8))",
+        "files_v8"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        33,
+        35,
+        33,
+        48
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "files_v8",
+      "target_symbol_id": "s1_c7bb2049b2cc8f097a6e63b7"
+    },
+    {
+      "evidence": [
+        ".route(\"/ok\", axum::routing::get(inline_ok))",
+        "inline_ok"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        34,
+        53,
+        34,
+        82
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "inline_ok",
+      "target_symbol_id": "s1_c61348c3570f5b81f1d49704"
+    },
+    {
+      "evidence": [
+        ".route(\"/unres-inline\", get(unres_child))",
+        "unres_child"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        37,
+        64,
+        37,
+        80
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "unres_child",
+      "target_symbol_id": "s1_73436754e38bcaddbcd8b2bf"
+    },
+    {
+      "evidence": [
+        ".route(\"/unres-cond\", get(unres_child))",
+        "unres_child"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/lib.rs",
+        "http_route",
+        38,
+        69,
+        38,
+        85
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "resolved",
+      "target_key": "unres_child",
+      "target_symbol_id": "s1_73436754e38bcaddbcd8b2bf"
+    },
+    {
+      "evidence": [
+        ".route(\"/users\", get(list_users))",
+        "list_users"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/users.rs",
+        "http_route",
+        10,
+        26,
+        10,
+        41
+      ],
+      "source_symbol_id": "s1_b316db014c65009aa35a2bc3",
+      "status": "resolved",
+      "target_key": "list_users",
+      "target_symbol_id": "s1_a07270c106bf004b80b68173"
+    },
+    {
+      "evidence": [
+        ".route(\"/users/:id\", get(get_user).post(update_user))",
+        "get_user"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/users.rs",
+        "http_route",
+        11,
+        30,
+        11,
+        43
+      ],
+      "source_symbol_id": "s1_b316db014c65009aa35a2bc3",
+      "status": "resolved",
+      "target_key": "get_user",
+      "target_symbol_id": "s1_3a4e285e0da963b93bf7d0f8"
+    },
+    {
+      "evidence": [
+        ".route(\"/users/:id\", get(get_user).post(update_user))",
+        "update_user"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/users.rs",
+        "http_route",
+        11,
+        30,
+        11,
+        61
+      ],
+      "source_symbol_id": "s1_b316db014c65009aa35a2bc3",
+      "status": "resolved",
+      "target_key": "update_user",
+      "target_symbol_id": "s1_f13f94845d3a5f45e07f0ca2"
+    },
+    {
+      "evidence": [
+        ".route(\"/users-alt\", routing::post(update_user))",
+        "update_user"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/users.rs",
+        "http_route",
+        12,
+        30,
+        12,
+        56
+      ],
+      "source_symbol_id": "s1_b316db014c65009aa35a2bc3",
+      "status": "resolved",
+      "target_key": "update_user",
+      "target_symbol_id": "s1_f13f94845d3a5f45e07f0ca2"
+    },
+    {
+      "evidence": [
+        ".route(\"/users/{id}\", get(get_user_v8))",
+        "get_user_v8"
+      ],
+      "evidence_truncated": false,
+      "kind": "handler_binding",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/v8.rs",
+        "http_route",
+        7,
+        48,
+        7,
+        64
+      ],
+      "source_symbol_id": "s1_47ecaaaf092f39090c4c33ed",
+      "status": "resolved",
+      "target_key": "get_user_v8",
+      "target_symbol_id": "s1_122adfef8462181c9738dcc4"
+    },
+    {
+      "evidence": [
+        "not_a_url"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/client_calls.rs",
+        "reference",
+        8,
+        32,
+        8,
+        41
+      ],
+      "source_symbol_id": "s1_292967b61eaae7f9f1610898",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "id"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/lib.rs",
+        "reference",
+        31,
+        63,
+        31,
+        65
+      ],
+      "source_symbol_id": "s1_d047af43744470281fa8d80b",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "r"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src/v8.rs",
+        "reference",
+        8,
+        5,
+        8,
+        6
+      ],
+      "source_symbol_id": "s1_47ecaaaf092f39090c4c33ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_tauri_axum.AxumAndRustHttpClientTests.test_axum_routes_chains_handlers_and_no_generic_double_record::web#0": [],
+  "test_structural_tauri_axum.TauriIpcTests.test_awaited_generic_tauri_invoke_and_const_command::app#0": [
+    {
+      "evidence": [
+        "helper_log()",
+        "fn helper_log()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        11,
+        5,
+        11,
+        17
+      ],
+      "source_symbol_id": "s1_66412fd9cf32bb45cc2cbad2",
+      "status": "resolved",
+      "target_key": "helper_log",
+      "target_symbol_id": "s1_f35510710a7a6888feb47658"
+    },
+    {
+      "evidence": [
+        "invoke(\"greet\")",
+        "function invoke(name: string)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/local_invoke.ts",
+        "call",
+        6,
+        10,
+        6,
+        25
+      ],
+      "source_symbol_id": "s1_cfe05ddda748a3b5a07859ec",
+      "status": "resolved",
+      "target_key": "invoke",
+      "target_symbol_id": "s1_585cf8bcb745e0ef895a1ed0"
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        33,
+        5,
+        33,
+        30
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Ok(())"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/cmds.rs",
+        "call",
+        4,
+        5,
+        4,
+        11
+      ],
+      "source_symbol_id": "s1_79519931e0c9582e011d13ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default() .invoke_handler(tauri::generate_handler![ greet, cmds::save, crate::extra::v1_cmd, ping, Service::assoc_cmd, not_a_command, missing::ghost, ])"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        33,
+        5,
+        42,
+        11
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "name"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/app.ts",
+        "reference",
+        18,
+        17,
+        18,
+        21
+      ],
+      "source_symbol_id": "s1_68bfa6bfd5a373fbb03c81f2",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "data"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/cmds.rs",
+        "reference",
+        3,
+        13,
+        3,
+        17
+      ],
+      "source_symbol_id": "s1_79519931e0c9582e011d13ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "name"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "reference",
+        12,
+        5,
+        12,
+        9
+      ],
+      "source_symbol_id": "s1_66412fd9cf32bb45cc2cbad2",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_tauri_axum.TauriIpcTests.test_awaited_generic_tauri_invoke_and_const_command::app#1": [
+    {
+      "evidence": [
+        "tauri::Builder::default()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        13,
+        5,
+        13,
+        30
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default() .invoke_handler(tauri::generate_handler![greet, balance])"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        13,
+        5,
+        14,
+        66
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "name"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "reference",
+        3,
+        5,
+        3,
+        9
+      ],
+      "source_symbol_id": "s1_66412fd9cf32bb45cc2cbad2",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "account"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "reference",
+        8,
+        13,
+        8,
+        20
+      ],
+      "source_symbol_id": "s1_170aa917acd588acebb75433",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_tauri_axum.TauriIpcTests.test_handlers_and_registrations_in_sites::app#0": [
+    {
+      "evidence": [
+        "helper_log()",
+        "fn helper_log()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        11,
+        5,
+        11,
+        17
+      ],
+      "source_symbol_id": "s1_66412fd9cf32bb45cc2cbad2",
+      "status": "resolved",
+      "target_key": "helper_log",
+      "target_symbol_id": "s1_f35510710a7a6888feb47658"
+    },
+    {
+      "evidence": [
+        "invoke(\"greet\")",
+        "function invoke(name: string)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/local_invoke.ts",
+        "call",
+        6,
+        10,
+        6,
+        25
+      ],
+      "source_symbol_id": "s1_cfe05ddda748a3b5a07859ec",
+      "status": "resolved",
+      "target_key": "invoke",
+      "target_symbol_id": "s1_585cf8bcb745e0ef895a1ed0"
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        33,
+        5,
+        33,
+        30
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Ok(())"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/cmds.rs",
+        "call",
+        4,
+        5,
+        4,
+        11
+      ],
+      "source_symbol_id": "s1_79519931e0c9582e011d13ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default() .invoke_handler(tauri::generate_handler![ greet, cmds::save, crate::extra::v1_cmd, ping, Service::assoc_cmd, not_a_command, missing::ghost, ])"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        33,
+        5,
+        42,
+        11
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "name"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/app.ts",
+        "reference",
+        18,
+        17,
+        18,
+        21
+      ],
+      "source_symbol_id": "s1_68bfa6bfd5a373fbb03c81f2",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "data"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/cmds.rs",
+        "reference",
+        3,
+        13,
+        3,
+        17
+      ],
+      "source_symbol_id": "s1_79519931e0c9582e011d13ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "name"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "reference",
+        12,
+        5,
+        12,
+        9
+      ],
+      "source_symbol_id": "s1_66412fd9cf32bb45cc2cbad2",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_tauri_axum.TauriIpcTests.test_multiple_registered_handlers_are_ambiguous::app#0": [
+    {
+      "evidence": [
+        "helper_log()",
+        "fn helper_log()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        11,
+        5,
+        11,
+        17
+      ],
+      "source_symbol_id": "s1_66412fd9cf32bb45cc2cbad2",
+      "status": "resolved",
+      "target_key": "helper_log",
+      "target_symbol_id": "s1_f35510710a7a6888feb47658"
+    },
+    {
+      "evidence": [
+        "invoke(\"greet\")",
+        "function invoke(name: string)"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "enclosing scope binding",
+      "rule_id": "bind.scope",
+      "source_site": [
+        "src/local_invoke.ts",
+        "call",
+        6,
+        10,
+        6,
+        25
+      ],
+      "source_symbol_id": "s1_cfe05ddda748a3b5a07859ec",
+      "status": "resolved",
+      "target_key": "invoke",
+      "target_symbol_id": "s1_585cf8bcb745e0ef895a1ed0"
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        33,
+        5,
+        33,
+        30
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "Ok(())"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/cmds.rs",
+        "call",
+        4,
+        5,
+        4,
+        11
+      ],
+      "source_symbol_id": "s1_79519931e0c9582e011d13ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default() .invoke_handler(tauri::generate_handler![ greet, cmds::save, crate::extra::v1_cmd, ping, Service::assoc_cmd, not_a_command, missing::ghost, ])"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        33,
+        5,
+        42,
+        11
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "name"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "no supported binding",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src/app.ts",
+        "reference",
+        18,
+        17,
+        18,
+        21
+      ],
+      "source_symbol_id": "s1_68bfa6bfd5a373fbb03c81f2",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "data"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/cmds.rs",
+        "reference",
+        3,
+        13,
+        3,
+        17
+      ],
+      "source_symbol_id": "s1_79519931e0c9582e011d13ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "name"
+      ],
+      "evidence_truncated": false,
+      "kind": "reference",
+      "reason": "bare identifier has no scope or use binding",
+      "rule_id": "lang.ref",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "reference",
+        12,
+        5,
+        12,
+        9
+      ],
+      "source_symbol_id": "s1_66412fd9cf32bb45cc2cbad2",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ],
+  "test_structural_tauri_axum.TauriIpcTests.test_multiple_registered_handlers_are_ambiguous::dup#0": [
+    {
+      "evidence": [
+        "tauri::Builder::default()"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "external crate path",
+      "rule_id": "bind.rust.extern",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        5,
+        5,
+        5,
+        30
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    },
+    {
+      "evidence": [
+        "tauri::Builder::default() .invoke_handler(tauri::generate_handler![a::dup_cmd, b::dup_cmd])"
+      ],
+      "evidence_truncated": false,
+      "kind": "call",
+      "reason": "receiver type is not known from syntax",
+      "rule_id": "lang.call",
+      "source_site": [
+        "src-tauri/src/lib.rs",
+        "call",
+        5,
+        5,
+        6,
+        74
+      ],
+      "source_symbol_id": "s1_983e7154ce333537627be5ed",
+      "status": "unresolved",
+      "target_key": "",
+      "target_symbol_id": null
+    }
+  ]
+}

@@ -227,6 +227,7 @@ def _index_into(conn, cfg: AppConfig, repo_id: str) -> dict:
         "indexed_at": meta.indexed_at,
         "structural_status": _meta_get(conn, META_STRUCTURAL_STATUS),
         "relationship_rebuild_ms": rebuild_ms,
+        "relationship_phases_ms": rebuilt.get("relationship_phases_ms", {}),
         "relationships": rebuilt["relationships"],
     }
 
