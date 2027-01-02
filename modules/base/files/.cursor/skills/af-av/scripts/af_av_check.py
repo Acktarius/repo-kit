@@ -454,6 +454,13 @@ def validate_av(
         elif isinstance(w, int):
             crit_weight[cid] = w
 
+    defined: list[str] = []
+    for r in rows:
+        cid = r.get("id", "")
+        if CRIT_ID.match(cid) and cid not in defined:
+            defined.append(cid)
+    defined_set = set(defined)
+
     scoring = None
     for hdr, srows, _ln in tables:
         if hdr and hdr[0] == "criterion":
@@ -461,39 +468,36 @@ def validate_av(
             break
     computed_totals: dict[str, int] = {}
     incomplete_alts: set[str] = set()
-    if scoring:
+    alt_cols: list[str] = []
+    if scoring is None:
+        for cid in defined:
+            errs.append(f"av scoring: missing criterion {cid}")
+    else:
         hdr, srows = scoring
         alt_cols = [c for c in hdr if c not in {"criterion", "weight"}]
+        if "weight" not in hdr:
+            errs.append("av: scoring table missing column weight")
         score_by_crit: dict[str, dict[str, int | None]] = {}
+        seen_scoring: set[str] = set()
+        total_rows: list[dict[str, str]] = []
         for r in srows:
             label = r.get("criterion", "").strip()
             key = label.replace("*", "").strip()
             if key.lower() == "total":
-                for alt in alt_cols:
-                    total = parse_total(r.get(alt, ""))
-                    if total == "bad":
-                        errs.append(f"av Total {alt}: not an integer total")
-                    elif alt in incomplete_alts:
-                        if total is not None:
-                            errs.append(
-                                f"av Total {alt}: numeric total {total} while a score is "
-                                "blank or unknown (blanks are not zero)"
-                            )
-                    elif alt in computed_totals and total is not None and total != computed_totals[alt]:
-                        errs.append(
-                            f"av Total {alt}: {total} does not match weighted total "
-                            f"{computed_totals[alt]}"
-                        )
-                    elif alt in computed_totals and total is None:
-                        warns.append(f"av Total {alt}: missing; computed {computed_totals[alt]}")
+                total_rows.append(r)
                 continue
             cid = key.split()[0] if key else ""
-            if not CRIT_ID.match(cid):
-                if key:
-                    warns.append(f"av scoring: skipped row {label!r}")
+            if not cid or not CRIT_ID.match(cid) or cid not in defined_set:
+                errs.append(f"av scoring: unknown criterion ID {label!r}")
                 continue
+            if cid in seen_scoring:
+                errs.append(f"av scoring: duplicate criterion {cid}")
+                continue
+            seen_scoring.add(cid)
             w = parse_weight(r.get("weight", ""))
-            if cid in crit_weight and isinstance(w, int) and w != crit_weight[cid]:
+            if w == "bad" or w is None:
+                errs.append(f"av scoring {cid}: weight must be an integer 1-5")
+            elif cid in crit_weight and w != crit_weight[cid]:
                 errs.append(
                     f"av scoring {cid}: weight {w} does not match criteria weight {crit_weight[cid]}"
                 )
@@ -510,57 +514,60 @@ def validate_av(
                 else:
                     scores[alt] = parsed
             score_by_crit[cid] = scores
-        if score_by_crit:
+        for cid in defined:
+            if cid not in seen_scoring:
+                errs.append(f"av scoring: missing criterion {cid}")
+                incomplete_alts.update(alt_cols)
+        for alt in alt_cols:
+            if alt in incomplete_alts:
+                continue
+            total = 0
+            complete = bool(defined)
+            for cid in defined:
+                weight = crit_weight.get(cid)
+                scores = score_by_crit.get(cid)
+                sc = None if scores is None else scores.get(alt)
+                if scores is None or weight is None or not isinstance(sc, int):
+                    complete = False
+                    break
+                total += sc * weight
+            if complete:
+                computed_totals[alt] = total
+            else:
+                incomplete_alts.add(alt)
+        for r in total_rows:
             for alt in alt_cols:
-                if alt in incomplete_alts:
-                    continue
-                total = 0
-                missing_weight = False
-                for cid, scores in score_by_crit.items():
-                    weight = crit_weight.get(cid)
-                    sc = scores.get(alt)
-                    if weight is None or sc is None:
-                        missing_weight = True
-                        break
-                    total += sc * weight
-                if not missing_weight:
-                    computed_totals[alt] = total
-            # Re-scan Total now that computed_totals is filled: the first pass
-            # ran as rows were read, so Total may have been seen before scores.
-            for r in srows:
-                key = r.get("criterion", "").replace("*", "").strip()
-                if key.lower() != "total":
-                    continue
-                for alt in alt_cols:
-                    total = parse_total(r.get(alt, ""))
-                    if alt in incomplete_alts:
-                        continue
-                    if (
-                        alt in computed_totals
-                        and isinstance(total, int)
-                        and total != computed_totals[alt]
-                    ):
-                        msg = (
-                            f"av Total {alt}: {total} does not match weighted total "
-                            f"{computed_totals[alt]}"
+                total = parse_total(r.get(alt, ""))
+                if total == "bad":
+                    errs.append(f"av Total {alt}: not an integer total")
+                elif alt in incomplete_alts or alt not in computed_totals:
+                    if total is not None:
+                        errs.append(
+                            f"av Total {alt}: numeric total {total} while a score is "
+                            "blank or unknown (blanks are not zero)"
                         )
-                        if msg not in errs:
-                            errs.append(msg)
+                elif total is not None and total != computed_totals[alt]:
+                    errs.append(
+                        f"av Total {alt}: {total} does not match weighted total "
+                        f"{computed_totals[alt]}"
+                    )
+                elif total is None:
+                    warns.append(f"av Total {alt}: missing; computed {computed_totals[alt]}")
 
     cost = None
     for hdr, crows, _ln in tables:
         if hdr and hdr[0] == "alternative" and "weighted score" in hdr:
             cost = (hdr, crows)
             break
-    if cost and computed_totals:
+    if cost:
         _hdr, crows = cost
         for r in crows:
             alt = r.get("alternative", "").strip()
             # Match A1 from "A1" or "A1 current"
             alt_id = alt.split()[0] if alt else ""
             col = alt_id.lower()
+            got = parse_total(r.get("weighted score", ""))
             if col in computed_totals:
-                got = parse_total(r.get("weighted score", ""))
                 if got == "bad":
                     errs.append(f"av cost {alt_id}: weighted score is not an integer")
                 elif isinstance(got, int) and got != computed_totals[col]:
@@ -568,13 +575,11 @@ def validate_av(
                         f"av cost {alt_id}: weighted score {got} does not match "
                         f"{computed_totals[col]}"
                     )
-            elif col in incomplete_alts:
-                got = parse_total(r.get("weighted score", ""))
-                if isinstance(got, int):
-                    errs.append(
-                        f"av cost {alt_id}: numeric weighted score while a criterion "
-                        "score is blank or unknown"
-                    )
+            elif defined and isinstance(got, int):
+                errs.append(
+                    f"av cost {alt_id}: numeric weighted score while a criterion "
+                    "score is blank or unknown"
+                )
     return errs, warns
 
 

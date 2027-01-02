@@ -275,6 +275,63 @@ class AfAvCheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("does not match weighted total 30", result.stdout)
 
+    def test_missing_scoring_criterion_cannot_complete_total(self) -> None:
+        self.write_af()
+        self.write_av(
+            AV_OK.replace("| C2 | 2 | 5 | 1 |\n", "").replace(
+                "| **Total** | | 30 | 17 |", "| **Total** | | 20 | 15 |"
+            ).replace("| A1 | 2 | 30 | 15 |", "| A1 | 2 | 20 | 10 |").replace(
+                "| A2 | 1 | 17 | 17 |", "| A2 | 1 | 15 | 15 |"
+            )
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing criterion C2", result.stdout)
+        self.assertIn("blanks are not zero", result.stdout)
+
+    def test_unknown_scoring_criterion_is_rejected(self) -> None:
+        self.write_af()
+        self.write_av(AV_OK.replace("| C2 | 2 | 5 | 1 |", "| C9 | 2 | 5 | 1 |"))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unknown criterion ID", result.stdout)
+        self.assertIn("missing criterion C2", result.stdout)
+
+    def test_duplicate_scoring_criterion_is_rejected(self) -> None:
+        self.write_af()
+        self.write_av(AV_OK.replace("| C2 | 2 | 5 | 1 |", "| C1 | 5 | 4 | 3 |\n| C2 | 2 | 5 | 1 |"))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("duplicate criterion C1", result.stdout)
+
+    def test_invalid_scoring_weight_is_rejected(self) -> None:
+        self.write_af()
+        self.write_av(AV_OK.replace("| C1 | 5 | 4 | 3 |", "| C1 | 9 | 4 | 3 |"))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("av scoring C1: weight must be an integer 1-5", result.stdout)
+
+        self.write_av(AV_OK.replace("| C1 | 5 | 4 | 3 |", "| C1 |  | 4 | 3 |"))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("av scoring C1: weight must be an integer 1-5", result.stdout)
+
+        self.write_av(AV_OK.replace("| C2 | 2 | 5 | 1 |", "| C2 | 4 | 5 | 1 |"))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("does not match criteria weight 2", result.stdout)
+
+    def test_unknown_score_cannot_complete_total(self) -> None:
+        self.write_af()
+        self.write_av(
+            AV_OK.replace("| C2 | 2 | 5 | 1 |", "| C2 | 2 | unknown | 1 |").replace(
+                "| **Total** | | 30 | 17 |", "| **Total** | | 20 | 17 |"
+            )
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("blanks are not zero", result.stdout)
+
     def test_function_mapped_to_two_criteria_is_double_counting(self) -> None:
         self.write_af()
         self.write_av(
