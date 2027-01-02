@@ -30,24 +30,27 @@ If they say **let's work on slice N**, **continue slice N**, or similar:
 
 ## When the user creates a slice
 
-Follow the create-a-slice mode in `.cursor/skills/slice/SKILL.md` for the full checklist: number, title, Goal, Depends on, ask what **Done when** includes, propose the default checks, wait for confirm, then write both `docs/slices/<N>/slice.md` and `docs/slices/<N>/progress.md`, add the Status row, and add the `docs/progress.md` index row. Every slice folder has both files. If `docs/af.md` exists, also offer the optional check that the slice matches analyse fonctionnelle. If `docs/av.md` exists, also offer the optional check that the slice matches analyse de la valeur. New slices always use `docs/slices/<N>/`, even if older slices still live as sections in `docs/roadmap.md`. Do not create a slice folder until the user confirms **Done when**.
+Follow the create-a-slice mode in `.cursor/skills/slice/SKILL.md` for the full checklist: number, title, Goal, Depends on, ask what **Done when** includes, propose the default checks, wait for confirm, then write both `docs/slices/<N>/slice.md` and `docs/slices/<N>/progress.md`, add the Status row, and add the `docs/progress.md` index row. Every slice folder has both files. Ask which function IDs from `docs/af.md` the slice serves and record them as `Functions served:` in `slice.md`. If `docs/af.md` exists, also offer the optional check that the slice matches analyse fonctionnelle. If `docs/av.md` exists, also offer the optional check that the slice matches analyse de la valeur. New slices always use `docs/slices/<N>/`, even if older slices still live as sections in `docs/roadmap.md`. Do not create a slice folder until the user confirms **Done when**.
 
 ## When a slice finishes
 
 1. Set that slice's Done cell to ✅ in `docs/roadmap.md`. Optionally add a one-line Note.
 2. Append a dated section to `docs/slices/<N>/progress.md` (What changed / Checks / Live result / Next).
 3. If the slice changed a CLI option, default, file location, or output format, append a `DEC-XXXX` entry in `docs/DECISIONS.md` and link it from the slice or progress note. Gate that write: see **Decision gate** below.
+3a. In the progress `Checks`, list the retained solution's function IDs and the weight impact (helps / neutral / hurts, with effective weight).
 4. Optionally refresh chat-context for that slice so the handoff points at the next slice.
 
 ## Decision gate
 
 Before writing or accepting a `DEC-XXXX` entry in `docs/DECISIONS.md`:
 
-1. If `docs/af.md` exists, read it and confirm the decision accords with analyse fonctionnelle.
-2. If `docs/av.md` exists, read it and confirm the decision accords with analyse de la valeur.
-3. If a file is absent, skip that check.
-4. If the decision conflicts with a present AF or AV file, do not write the DEC. Report the conflict and ask the user.
-5. If it accords, write the DEC and name the AF/AV files used in Related work.
+1. If neither `docs/af.md` nor `docs/av.md` exists, skip the gate. Otherwise read the files that exist.
+2. List the functions the decision touches (`Functions:`). When `.cursor/skills/af-av/scripts/af_av_check.py` exists, run it with `--functions <IDs>` to get their dependencies, dependents, and effective weights (Human weight wins over AI weight).
+3. Give each function a verdict: helps, neutral, or hurts.
+4. If any verdict is **hurts** on a function of effective weight 4 or 5, or on a function that such a function depends on, do not write the DEC. Report the conflict and ask. The operator may override explicitly; record the override in Consequences.
+5. If a verdict is **hurts** on a function of weight 3 or below, write the DEC and record the trade-off in Consequences.
+6. When the decision chooses between options, list them under `Alternatives considered` with scores per `docs/av.md` criteria when present. The retained option should have the highest weighted score, or the DEC says why not.
+7. Write the DEC with `Functions`, `Weight impact`, and the AF/AV files used in Related work.
 
 ## Status without a named slice
 

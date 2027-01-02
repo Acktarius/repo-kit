@@ -81,7 +81,7 @@ Which one do you want to work on? (default: 3)
 
 When the user asks to add, create, or schedule a slice (including moving a Later bullet onto the plan):
 
-1. Ask for the slice number (next unused integer), a short title, the **Goal**, and **Depends on**.
+1. Ask for the slice number (next unused integer), a short title, the **Goal**, and **Depends on**. If `docs/af.md` exists, also ask which function IDs the slice serves and show their effective weights.
 2. Ask what **Done when** includes. Propose this default list and let the user keep, drop, or add items:
 
    - meaningful unit tests
@@ -91,11 +91,12 @@ When the user asks to add, create, or schedule a slice (including moving a Later
    - (optional) human code review
    - (optional, only if `docs/af.md` exists) slice matches analyse fonctionnelle
    - (optional, only if `docs/av.md` exists) slice matches analyse de la valeur
+   - (optional, only if `docs/af.md` exists) weighted check: each retained solution is evaluated against the functions served (`/af-av check`)
 
    Defaults stay in unless the user drops them. Optional reviews and AF/AV checks stay out unless the user opts in. Propose an AF or AV check only when that file exists. Accept extra checks the user names (a live run, a doc tick, a protocol test).
 3. After the user confirms, create **both** files in the same step. Write `progress.md` even when nothing is verified yet; an empty log is the starting file.
 
-   - `docs/slices/<N>/slice.md` with Goal, Depends on, Done so far, and the confirmed **Done when** bullets
+   - `docs/slices/<N>/slice.md` with Goal, Depends on, Functions served (when `docs/af.md` exists), Done so far, and the confirmed **Done when** bullets
    - `docs/slices/<N>/progress.md` — required. Copy the entry shape from an existing slice progress file when one exists; otherwise use this starter:
 
 ```markdown
@@ -117,7 +118,7 @@ One or two sentences: what this build does now.
 
 ### Checks
 
-Commands or tests that passed (or what was skipped and why). Tick matching **Done when** bullets.
+Commands or tests that passed (or what was skipped and why). Tick matching **Done when** bullets. When `docs/af.md` exists: function IDs of the retained solution and weight impact (helps / neutral / hurts, with effective weight).
 
 ### Live result
 
@@ -143,4 +144,4 @@ If the user has not confirmed the **Done when** list, stop after the question. W
 - Every `docs/slices/<N>/` has `slice.md` and `progress.md`. Create both together. A missing `progress.md` is a gap to fill before finishing.
 - Respect `no-personal-data`: no names, hostnames, emails, or IPs in any write-back.
 - If the user finishes work in-session, remind them to tick the roadmap, append that slice's progress, and add a DEC when CLI/path/default/format changed (see `.cursor/rules/roadmap-progress.mdc`). If `progress.md` is missing, create it before that reminder.
-- Before any `DEC-XXXX` write: if `docs/af.md` or `docs/av.md` exists, read the file(s) that exist and confirm the decision accords with them. If it conflicts, do not write the DEC; report the conflict and ask. If a file is absent, skip that check.
+- Before any `DEC-XXXX` write: run the weighted decision gate in `.cursor/rules/roadmap-progress.mdc` when `docs/af.md` or `docs/av.md` exists. A conflict with a function of effective weight 4-5 (or one it depends on) blocks the DEC unless the operator overrides explicitly; lower weights are recorded as a trade-off. If both files are absent, skip the gate.

@@ -18,9 +18,10 @@ Guidelines:
 - If a decision changes, set the old entry to `Superseded` and link the new one
 - Keep entries short, with the rationale and the consequences
 - Say "the operator", not a personal name or handle
-- If `docs/af.md` exists, write a DEC only after confirming it accords with analyse fonctionnelle
-- If `docs/av.md` exists, write a DEC only after confirming it accords with analyse de la valeur
-- If either file is absent, skip that check. If the decision conflicts, do not write the entry; report the conflict and ask
+- If `docs/af.md` or `docs/av.md` exists, run the weighted decision gate in `.cursor/rules/roadmap-progress.mdc` before writing a DEC
+- A conflict with a function of effective weight 4 or 5 (or one such a function depends on) blocks the entry: report it and ask. The operator may override explicitly; record it in Consequences
+- A conflict with a function of weight 3 or below is allowed; record the trade-off in Consequences
+- If both files are absent, skip that check
 
 ## Entry template
 
@@ -31,6 +32,9 @@ Guidelines:
 - Date: YYYY-MM-DD
 - Status: Proposed | Accepted | Deferred | Superseded | Rejected
 - Related work: doc, source, or PR links. When `docs/af.md` or `docs/av.md` exists, name the file(s) checked.
+- Functions: IDs from `docs/af.md` (for example FP1, FC3), or none
+- Weight impact: one verdict per function with its effective weight (for example FP1 w5 helps; FC3 w3 neutral), or none
+- Alternatives considered: options with their `docs/av.md` weighted score, or none
 - Supersedes: DEC-XXXX or none
 - Superseded by: DEC-XXXX or none
 
@@ -47,6 +51,9 @@ Guidelines:
 - Date: 2026-01-01
 - Status: Accepted
 - Related work: [roadmap.md](roadmap.md), [slices/0/progress.md](slices/0/progress.md)
+- Functions: none
+- Weight impact: none
+- Alternatives considered: none
 - Supersedes: none
 - Superseded by: none
 

@@ -17,5 +17,5 @@ Read `.cursor/skills/slice/SKILL.md` and follow it.
 3. Pull related notes from `docs/DECISIONS.md` and `docs/slices/<N>/chat/current.md` when present (fallback: `.repo-kit/chat/current.md`).
 4. Report incomplete / in progress / blocked, what's left, and the suggested next slice or next check.
 5. Ask which slice to work on when the user did not already name one.
-6. When creating a slice, ask what **Done when** includes before writing files. After confirm, write both `slice.md` and `progress.md` in that slice folder. If `docs/af.md` or `docs/av.md` exists, offer the matching optional AF/AV check.
-7. Before writing a DEC, if `docs/af.md` or `docs/av.md` exists, confirm the decision accords with those files.
+6. When creating a slice, ask what **Done when** includes before writing files. After confirm, write both `slice.md` and `progress.md` in that slice folder. If `docs/af.md` exists, ask which function IDs the slice serves. If `docs/af.md` or `docs/av.md` exists, offer the matching optional AF/AV check, including the weighted check of retained solutions.
+7. Before writing a DEC, if `docs/af.md` or `docs/av.md` exists, run the weighted decision gate from `.cursor/rules/roadmap-progress.mdc`: a conflict with a weight 4-5 function blocks the DEC unless the operator overrides explicitly.
