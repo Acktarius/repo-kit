@@ -17,7 +17,7 @@ One or two sentences: what this build does now.
 
 ### Checks
 
-Commands or tests that passed (or what was skipped and why). Tick matching **Done when** bullets.
+Commands or tests that passed (or what was skipped and why). Tick matching **Done when** bullets. When `docs/af.md` exists, record accepted material-solution evaluations: function IDs, effective weights, direct versus indirect impact, verdict and evidence, alternatives, trade-offs or human overrides, and the AF/AV files used.
 
 ### Live result
 

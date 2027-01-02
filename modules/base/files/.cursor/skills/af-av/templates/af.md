@@ -14,9 +14,11 @@ The product serves <user> by <action> on <object>.
 
 ## Function listing
 
-FP = main function, FC = constraint or service function.
+FP = main function, FC = constraint or service function. IDs stay stable (`FP1`, `FC1`, …). Never renumber; mark deprecated instead.
 
-Weights are 1-5 (5 = critical). `AI weight` is assessed by the agent; humans may fill `Human weight`, which wins. `Effective weight` = Human weight if set, else AI weight. `Depends on` lists function IDs and `EXT:` external elements, comma-separated.
+Weights are 1-5 (5 = critical). `AI weight` is assessed by the agent; humans may fill `Human weight`, which wins. `Effective weight` = Human weight if set, else AI weight. The checker reports a stale Effective weight; `--write` refreshes that derived column and never overwrites AI or Human weight.
+
+`Depends on` lists function IDs and `EXT:` external elements, comma-separated. `A --> B` means A depends on B. External elements are not weighted functions.
 
 | ID | Type | Definition | AI weight | Human weight | Effective weight | Depends on | Rationale |
 | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -4,7 +4,7 @@ This repository was initialized with **repo-kit**. Keep standards docs under `do
 
 Step-by-step ops guidance: `.cursor/rules/step-by-step.mdc` and `docs/step-by-step-guidance.md`.
 
-Slice plan: `docs/roadmap.md` (goals and status), one folder per slice under `docs/slices/<N>/` (`slice.md`, `progress.md`, gitignored `chat/`), durable choices `docs/DECISIONS.md`. `docs/progress.md` indexes those slice logs. If `docs/af.md` or `docs/av.md` exists, DEC writes are gated on those files, and slice creation may offer the matching optional Done-when check. Always-on rule: `.cursor/rules/roadmap-progress.mdc`. Status command: `/slice` (skill `.cursor/skills/slice/`).
+Slice plan: `docs/roadmap.md` (goals and status), one folder per slice under `docs/slices/<N>/` (`slice.md`, `progress.md`, gitignored `chat/`), durable choices `docs/DECISIONS.md`. `docs/progress.md` indexes those slice logs. If `docs/af.md` exists, material retained solutions and DEC writes are evaluated against those weighted functions, including transitive dependencies and dependents. Slice creation may still offer an optional AF/AV match check. Always-on rule: `.cursor/rules/roadmap-progress.mdc`. Status command: `/slice` (skill `.cursor/skills/slice/`). AF/AV interview: `/af-av`.
 
 Session handoff lives under `docs/slices/<N>/chat/` when a slice is active, otherwise under `.repo-kit/chat/` (see `.cursor/skills/chat-context/`). Installed layout version is in `.repo-kit/version`.
 

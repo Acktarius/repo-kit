@@ -12,4 +12,6 @@
   - (optional, if `docs/af.md` exists) slice matches analyse fonctionnelle
   - (optional, if `docs/av.md` exists) slice matches analyse de la valeur
 
+When `docs/af.md` exists, record AF evaluations of retained material solutions in [progress.md](progress.md) before marking this slice done. That evaluation is required even if the optional match checks above are dropped.
+
 Record each verified check in [progress.md](progress.md). Link any [DEC-XXXX](../../DECISIONS.md) this slice creates.

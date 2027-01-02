@@ -13,8 +13,8 @@ Tracked planning lives under `docs/`:
 | `docs/slices/<N>/slice.md` | Goal, Depends on, Done so far, Done when |
 | `docs/slices/<N>/progress.md` | Dated log of what was verified for that slice |
 | `docs/DECISIONS.md` | Durable CLI / path / default / format choices for the whole project |
-| `docs/af.md` | If present — analyse fonctionnelle; gates DEC writes and optional slice Done-when |
-| `docs/av.md` | If present — analyse de la valeur; gates DEC writes and optional slice Done-when |
+| `docs/af.md` | If present — analyse fonctionnelle; material solutions and DEC writes are evaluated against it |
+| `docs/av.md` | If present — analyse de la valeur; used when comparing alternatives |
 
 Session handoff for slice N (gitignored): `docs/slices/<N>/chat/current.md` and `current.json` via the chat-context skill. Project-level handoff stays under `.repo-kit/chat/` when no slice is active.
 
@@ -30,27 +30,42 @@ If they say **let's work on slice N**, **continue slice N**, or similar:
 
 ## When the user creates a slice
 
-Follow the create-a-slice mode in `.cursor/skills/slice/SKILL.md` for the full checklist: number, title, Goal, Depends on, ask what **Done when** includes, propose the default checks, wait for confirm, then write both `docs/slices/<N>/slice.md` and `docs/slices/<N>/progress.md`, add the Status row, and add the `docs/progress.md` index row. Every slice folder has both files. Ask which function IDs from `docs/af.md` the slice serves and record them as `Functions served:` in `slice.md`. If `docs/af.md` exists, also offer the optional check that the slice matches analyse fonctionnelle. If `docs/av.md` exists, also offer the optional check that the slice matches analyse de la valeur. New slices always use `docs/slices/<N>/`, even if older slices still live as sections in `docs/roadmap.md`. Do not create a slice folder until the user confirms **Done when**.
+Follow the create-a-slice mode in `.cursor/skills/slice/SKILL.md` for the full checklist: number, title, Goal, Depends on, ask what **Done when** includes, propose the default checks, wait for confirm, then write both `docs/slices/<N>/slice.md` and `docs/slices/<N>/progress.md`, add the Status row, and add the `docs/progress.md` index row. Every slice folder has both files. Ask which function IDs from `docs/af.md` the slice serves and record them as `Functions served:` in `slice.md`. If `docs/af.md` exists, also offer the optional check that the slice matches analyse fonctionnelle. If `docs/av.md` exists, also offer the optional check that the slice matches analyse de la valeur. Those match checks are optional. Evaluation of material retained solutions is mandatory when `docs/af.md` exists. New slices always use `docs/slices/<N>/`, even if older slices still live as sections in `docs/roadmap.md`. Do not create a slice folder until the user confirms **Done when**.
 
 ## When a slice finishes
 
 1. Set that slice's Done cell to ✅ in `docs/roadmap.md`. Optionally add a one-line Note.
 2. Append a dated section to `docs/slices/<N>/progress.md` (What changed / Checks / Live result / Next).
 3. If the slice changed a CLI option, default, file location, or output format, append a `DEC-XXXX` entry in `docs/DECISIONS.md` and link it from the slice or progress note. Gate that write: see **Decision gate** below.
-3a. In the progress `Checks`, list the retained solution's function IDs and the weight impact (helps / neutral / hurts, with effective weight).
+3a. When `docs/af.md` exists, confirm every retained material solution has a recorded evaluation in `Checks`: function IDs, effective weights at evaluation time, direct versus indirect impact, verdict (helps / neutral / hurts / unknown) with rationale or evidence, alternatives when applicable, trade-offs or explicit human overrides, and the AF/AV files used. Do not mark the slice complete while those records are missing.
 4. Optionally refresh chat-context for that slice so the handoff points at the next slice.
+
+## Material solutions
+
+When `docs/af.md` exists, evaluate every material retained solution or decision before accepting it. A material choice affects architecture, dependencies, security or privacy, behaviour, interfaces, compatibility, cost, or operational constraints. Trivial implementation details do not need a DEC.
+
+1. Identify the directly affected functions.
+2. Run `python3 .cursor/skills/af-av/scripts/af_av_check.py --functions <IDs>` when the script exists, to get transitive dependencies, transitive dependents, and effective weights.
+3. Evaluate helps / neutral / hurts / unknown with rationale and evidence. Unknown is not neutral.
+4. Apply the critical-conflict gate below.
+5. Append the accepted assessment to the slice `progress.md`. Create or update a DEC only when a durable decision record is appropriate.
+6. Recheck material changes to a previously evaluated solution.
+
+If neither `docs/af.md` nor `docs/av.md` exists, keep the non-AF/AV workflow. If AF exists and AV is absent, evaluate AF impacts and do not invent AV scores. If AV exists and AF is absent, report the missing AF basis and do not claim the function-weight gate passed.
 
 ## Decision gate
 
 Before writing or accepting a `DEC-XXXX` entry in `docs/DECISIONS.md`:
 
-1. If neither `docs/af.md` nor `docs/av.md` exists, skip the gate. Otherwise read the files that exist.
-2. List the functions the decision touches (`Functions:`). When `.cursor/skills/af-av/scripts/af_av_check.py` exists, run it with `--functions <IDs>` to get their dependencies, dependents, and effective weights (Human weight wins over AI weight).
-3. Give each function a verdict: helps, neutral, or hurts.
-4. If any verdict is **hurts** on a function of effective weight 4 or 5, or on a function that such a function depends on, do not write the DEC. Report the conflict and ask. The operator may override explicitly; record the override in Consequences.
-5. If a verdict is **hurts** on a function of weight 3 or below, write the DEC and record the trade-off in Consequences.
-6. When the decision chooses between options, list them under `Alternatives considered` with scores per `docs/av.md` criteria when present. The retained option should have the highest weighted score, or the DEC says why not.
-7. Write the DEC with `Functions`, `Weight impact`, and the AF/AV files used in Related work.
+1. If neither `docs/af.md` nor `docs/av.md` exists, skip the gate. Otherwise read the files that exist. If AV exists and AF does not, stop and report the missing AF basis.
+2. List the functions the decision touches (`Functions:`). When `.cursor/skills/af-av/scripts/af_av_check.py` exists, run it with `--functions <IDs>` to get transitive dependencies, transitive dependents, and effective weights (Human weight wins over AI weight). `A --> B` means A depends on B. External elements are not weighted functions.
+3. Give each listed function a verdict: helps, neutral, hurts, or unknown. Record direct versus indirect impact. The script reports structural exposure (`Critical-gate`); it does not prove that a solution is harmful.
+4. A **hurts** verdict needs explicit human approval when it affects a function whose effective weight is 4 or 5, or a function that supports a transitive dependent whose effective weight is 4 or 5. If that conflict is unresolved, do not write the DEC. Report the conflict, the affected functions, and the dependency path, then ask. The operator may override explicitly; the override must name the affected functions, the conflict, and the rationale, and it is recorded in Consequences.
+5. Critical conflicts take precedence. No low-weight trade-off can authorize acceptance while a critical conflict remains unresolved. After the critical gate is satisfied, a **hurts** verdict on a function of weight 3 or below may be accepted; record the trade-off in Consequences.
+6. An **unknown** verdict on a critical function, or on a function that supports a critical dependent, stays unresolved until evidence or an explicit human override is recorded.
+7. Weights are priorities, not proof of correctness. A weighted AV score never waives a mandatory requirement, security requirement, legal constraint, or acceptance criterion.
+8. When the decision chooses between options, list them under `Alternatives considered` with scores per `docs/av.md` criteria when AV is present. If AV is absent, do not invent scores. The retained option should have the highest weighted score, or the DEC says why not.
+9. Write the DEC with `Functions`, `Weight impact`, and the AF/AV files used in Related work. Keep DEC updates append-only: supersede; do not rewrite history.
 
 ## Status without a named slice
 
