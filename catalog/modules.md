@@ -17,6 +17,7 @@ Human-readable mirror of `modules/*/manifest.sh`.
   - `.cursor/skills/chat-context/SKILL.md` (plus `templates/`, `references/`)
   - `.cursor/skills/suggest-commit-message/SKILL.md`
   - `.cursor/skills/crypto-security-review/SKILL.md` (persists to gitignored `.repo-kit/findings/`)
+  - `.cursor/skills/af-av/SKILL.md` (plus `templates/`, `scripts/af_av_check.py`), `.cursor/commands/af-av.md` (writes `docs/af.md`, `docs/av.md`)
   - `.repo-kit/version`, `.repo-kit/chat/` scaffold (`current.json`, `current.md`, `sessions/`, `decisions/`, `archive/`)
   - `docs/repo-kit.md`, `docs/roadmap.md`, `docs/progress.md` (index), `docs/slices/<N>/` (`slice.md`, `progress.md`; gitignored `chat/`), `docs/DECISIONS.md`
 
